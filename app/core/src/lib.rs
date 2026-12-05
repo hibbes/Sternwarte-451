@@ -1,4 +1,5 @@
 pub mod capture;
+pub mod charge;
 pub mod cells;
 pub mod data;
 pub mod dtc;
