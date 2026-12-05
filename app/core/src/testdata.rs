@@ -107,6 +107,25 @@ mod tests {
     }
 
     #[test]
+    fn charge_testdata_carry_no_vehicle_identity() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata");
+        let mut n = 0;
+        for e in std::fs::read_dir(dir).expect("testdata") {
+            let path = e.expect("Eintrag").path();
+            let name = path.file_name().unwrap().to_string_lossy().to_string();
+            if !(name.starts_with("charge_") && name.ends_with(".csv")) {
+                continue;
+            }
+            n += 1;
+            let lower = std::fs::read_to_string(&path).expect("lesbar").to_lowercase();
+            for bad in ["wme", "odometer", "vin", "mybms"] {
+                assert!(!lower.contains(bad), "{name}: {bad}");
+            }
+        }
+        assert!(n >= 5, "zu wenige Ladetestdaten: {n}");
+    }
+
+    #[test]
     fn status_session_carries_only_the_mileage_placeholder() {
         // Die Status-Sitzung fragt v.p.odometer ab. Erlaubt sind nur das Echo des Befehls und
         // die Zeile mit dem Platzhalter; alles andere wie bei den uebrigen Sitzungen.

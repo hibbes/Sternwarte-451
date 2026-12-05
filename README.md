@@ -23,8 +23,19 @@ Auto auf seinen Bussen erzählt.
    - `tpms451.js` bringt Reifendruck und Zustand der Reifendruckkontrolle (RDKS) in die
      Standard-Anzeigen von OVMS-App und Quarz.
    - `ladelog451.js` zeichnet jeden Ladevorgang minutengenau auf der SD-Karte des OVMS auf
-     (Ladestand, Spannung, Strom, Leistung, kWh). Es liest nur Metriken. Die Auswertung in der
-     App ist in Arbeit ([ADR 0016](docs/adr/0016-ladeprotokoll-ueber-ovms-plugin.md)).
+     ([ADR 0016](docs/adr/0016-ladeprotokoll-ueber-ovms-plugin.md)). Es liest nur Metriken und
+     sendet nichts ans Auto. Aufgezeichnet wird die Batterieseite: Ladestand, echter Ladestand,
+     Spannung, Strom, Leistung, kWh. Zellwerte, Temperaturen und Ladegerätwerte stehen nur
+     drin, wenn sie frisch sind; seit Plugin 1.1 bleiben veraltete Werte leer. Die Dateien
+     liegen unter `/sd/usr/sternwarte/ladung/` (eine CSV je Ladevorgang, SD-Karte nötig).
+     Installation: Datei nach `/store/scripts/lib/ladelog451.js` kopieren, in
+     `/store/scripts/ovmsmain.js` die Zeile `ladelog451 = require('lib/ladelog451');`
+     ergänzen, dann `script reload`. Der Knopf "Ladevorgänge" der App holt die Dateien in
+     einer SSH-Sitzung und räumt danach die SD-Karte auf: gelöscht wird nur, wenn die lokale
+     Kopie vollständig da ist, die Größe passt und die Datei abgeschlossen ist oder eine
+     jüngere gelistet wird; die jüngste unfertige Datei bleibt. Nicht verfügbar sind die
+     Netzseite und der Wirkungsgrad, die liefert dieses Auto nicht. Beim Laden ohne Zündung
+     gab das BMS im ersten Test (05.12.2026) keine Zellwerte.
 3. **Datengrundlagen** (`dbc/`, `doc/`, `tools/`): DBC-Dateien der Broadcast-Signale,
    UDS/KWP-Referenz der Steuergeräte, Auswerteskripte für CAN-Mitschnitte.
 

@@ -37,9 +37,14 @@ Spec `docs/superpowers/specs/2026-12-05-ladeprotokoll-design.md`, ADR 0016 (Ange
 Plan `docs/superpowers/plans/2026-12-05-ladeprotokoll.md`, Branch `feat/ladeprotokoll`.
 Plugin `ladelog451.js` schreibt je Ladevorgang eine CSV auf die SD-Karte, Karte „Ladevorgänge“ holt sie
 auf Knopfdruck und räumt die SD-Karte danach auf. Entscheidungen vom 05.12.2026 in der Spec.
-Plugin läuft seit 05.12.2026 auf dem Modul (1.1). **Offen:** Beim Laden ohne Zündung antwortet das
-BMS nicht (Zellwerte veraltet, `getvolts` mit Zeitüberschreitung, `poller status` Ticker 9999). Prüfen:
-Zündung an während des Ladens, dann `metrics list -s v.b.c.voltage`; Poller-Verhalten der Firmware 3.3.006.
+Plugin läuft seit 05.12.2026 auf dem Modul (1.1). App-Teil gebaut auf `feat/ladeprotokoll` (nicht
+gemergt). **Offen:** Beim Laden ohne Zündung antwortet das BMS nicht (Zellwerte veraltet,
+`getvolts` mit Zeitüberschreitung, `poller status` Ticker 9999). Prüfen: Zündung an während des
+Ladens, dann `metrics list -s v.b.c.voltage`; Poller-Verhalten der Firmware 3.3.006.
+**Offen: Erprobung am Auto** (Plan Task 9, nur mit Mareks OK): Holen während und nach einer Ladung,
+Aufräumen prüfen (zweites Holen entfernt die Datei), Antworttext des Moduls auf `vfs rm` bestätigen
+("VFS File deleted", aus dem Firmware-Quelltext entnommen), `m.monotonic` vergleichen, BMS-Antwort
+bei eingeschalteter Zündung während des Ladens.
 
 ### Weitere
 - **Live-Test des neuen Löschablaufs** am stehenden Auto (Zündung an): erst ein Modul, dann

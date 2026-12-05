@@ -65,6 +65,11 @@ teilbares Diagnosemittel gedacht.
   den Rädern steht immer: "Die Anzeige ersetzt nicht die Reifendruckkontrolle des
   Fahrzeugs. Maßgeblich ist die Warnlampe im Kombiinstrument." Derselbe Satz steht im Kopf
   des Plugins `tpms451.js`.
+- Auf Knopfdruck ("Ladevorgänge") eine Karte mit den vom Plugin `ladelog451.js` aufgezeichneten
+  Ladevorgängen. Die App holt die Dateien in einer SSH-Sitzung, speichert sie lokal und räumt
+  danach die SD-Karte auf (nur bei vollständiger lokaler Kopie, passender Größe und
+  abgeschlossener oder von einer jüngeren abgelöster Datei). Netzseite und Wirkungsgrad
+  gibt es bei diesem Auto nicht.
 - Auf Knopfdruck ("HV-Akku") eine Karte "Hochvoltakku" mit den Zellwerten des
   Hochvoltakkus, direkt unter der Reifendruck-Karte. Die App liest dafür in einer SSH-Sitzung
   nur Metriken, die das OVMS vom Batteriesteuergerät (BMS) vorhält: `metrics list v.b.` (das
