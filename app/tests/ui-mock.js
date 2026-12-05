@@ -211,10 +211,41 @@
     read_all: () => later(100, () => [report('Klimaregelung'), report('Schalthebel')]),
     tyre_pressures: () => later(200, () => noTyres),
     cell_values: () => later(300, () => cellReport),
+    charge_sessions: () => later(5, () => emptyCharge),
+    charge_fetch: () => later(300, () => emptyCharge),
     read_times: a => later(100, () => ({ times: a.dtcs.map(() => ({ kind: 'NotStored' })), note: null })),
     clear_dtc: a => later(200, () => cleared(a.name)),
     // Alle Karten in EINER Sitzung, Antwortform wie commands::ClearAllOut.
     clear_all: a => later(300, () => ({ results: a.cards.map(c => cleared(c.name)), error: null })),
+  };
+  // Ladevorgaenge wie ladung::ChargeOut, alle Werte erfunden: Ladevorgang A mit Zellwerten und
+  // einer Luecke, Ladevorgang B ohne Zellwerte (BMS hat nicht geantwortet) und ohne E-Zeile.
+  const emptyCharge = { fetch: null, sessions: [], trend: [], problems: [] };
+  const chargeSession = (o = {}) => ({
+    start: 1796474400, minutes: 85, soc_from: 41, soc_to: 80, real_soc_from: 40.2, real_soc_to: 79.1,
+    kwh: 12.34, kw_mean: 6.2, kw_max: 7.1, spread_start_mv: 12, spread_50_mv: 9, spread_end_mv: 18,
+    weakest: [[63, -43], [62, -30], [75, -22], [42, -10], [47, -8]],
+    temp_max: 24.5, charger_plate_max: 40, charger_socket_max: null, closed: true,
+    files: ['20261205-1240.csv'],
+    series: Array.from({ length: 18 }, (_, i) => ({ t: 1796474400 + i * 300, kw: 7.1 - (i > 14 ? (i - 14) * 1.5 : 0), soc: 41 + i * 2.3 })).filter((_, i) => i !== 7),
+    cells: Array.from({ length: 18 }, (_, i) => ({ t: 1796474400 + i * 300, soc: 41 + i * 2.3, min: 3700 + i * 14, mean: 3715 + i * 14, max: 3728 + i * 14 + (i > 12 ? i : 0) })).filter((_, i) => i !== 7),
+    gaps: [[1796474400 + 6 * 300, 1796474400 + 8 * 300]],
+    ...o,
+  });
+  const chargeSessionB = chargeSession({
+    start: 1796380800, minutes: 31, soc_from: 55, soc_to: 68, kwh: 3.9, kw_mean: 7.4, kw_max: 7.5,
+    spread_start_mv: null, spread_50_mv: null, spread_end_mv: null, weakest: [], temp_max: null,
+    charger_plate_max: null, charger_socket_max: null, closed: false, files: ['20261204-1040.csv'],
+    series: Array.from({ length: 6 }, (_, i) => ({ t: 1796380800 + i * 360, kw: 7.4, soc: 55 + i * 2.6 })),
+    cells: [], gaps: [],
+  });
+  const chargeShown = {
+    fetch: { available: true, listed: 3, removed: ['20261203-0900.csv', '20261203-1800.csv'],
+      fetched: [{ name: '20261205-1240.csv', text: '', final_copy: true }, { name: '20261204-1040.csv', text: '', final_copy: false }, { name: '20261203-0900.csv', text: '', final_copy: true }],
+      failed: [], more: false, note: null },
+    sessions: [chargeSession(), chargeSessionB],
+    trend: [{ start: 1796088000, soc: 80, dev_mv: [0, -4, -9, 2, -20, 1] }, { start: 1796474400, soc: 80, dev_mv: [1, -6, -12, 2, -30, 0] }],
+    problems: ['20261203-0900.csv: Zeile 12 verworfen (falsche Feldanzahl)'],
   };
   const fail = ms => () => later(ms, () => { throw 'SSH weg'; });
   const scenarios = {
@@ -282,6 +313,27 @@
       steps: [[600, 'Reifendruck'], [1000, 'HV-Akku'], [1100, 'snap'], [1600, 'snap'],
         [1700, 'cellhover:63'], [1800, 'snap'], [1900, 'cellleave'], [2000, 'snap'],
         [2100, 'mode:Kapazität'], [2200, 'snap'], [2300, 'cellpick:62'], [2400, 'snap']],
+    },
+    // Ladevorgaenge holen: Ladeanzeige, Liste mit zwei Vorgaengen, Einzelansicht mit Zellwerten,
+    // zurueck, Einzelansicht ohne Zellwerte (Hinweis statt Zelldiagramme).
+    chargeShown: {
+      h: { charge_fetch: () => later(300, () => chargeShown) },
+      steps: [[400, 'snap'], [500, 'Ladevorgänge'], [600, 'snap'], [1200, 'snap'], [1300, 'row:0'],
+        [1400, 'snap'], [1500, 'Zurück zur Liste'], [1600, 'row:1'], [1700, 'snap']],
+    },
+    // Liste, dann Einzelansicht des ersten Vorgangs stehen lassen (fuer Bildschirmfotos).
+    chargeDetail: {
+      h: { charge_fetch: () => later(100, () => chargeShown) },
+      steps: [[500, 'Ladevorgänge'], [1000, 'row:0']],
+    },
+    chargeList: {
+      h: { charge_fetch: () => later(100, () => chargeShown) },
+      steps: [[500, 'Ladevorgänge']],
+    },
+    // Keine Antwort vom OVMS beim Holen: nie eine Erfolgsmeldung.
+    chargeNoAnswer: {
+      h: { charge_fetch: () => later(100, () => ({ ...emptyCharge, fetch: { available: false, listed: 0, removed: [], fetched: [], failed: [], more: false, note: 'Keine Antwort vom OVMS.' } })) },
+      steps: [[500, 'Ladevorgänge'], [1200, 'snap']],
     },
     cellsFail: { h: { cell_values: fail(200) }, steps: [[500, 'HV-Akku'], [3000, 'snap']] },
     // Letzter Stand bei schlafendem Auto (echte Sitzung), Tooltip der Zelle 93.
@@ -494,6 +546,12 @@
       toast: q('.toast') ? text(q('.toast')) : null,
       tyre: q('.tyre') ? text(q('.tyre')) : null,
       cells: q('.cells') ? text(q('.cells')) : null,
+      charge: q('.charge') ? text(q('.charge')) : null,
+      // Diagramme der Karte "Ladevorgaenge": Linienstuecke je Linie ("M" im Pfad), berechnete Farben.
+      chargeChart: q('.charge svg') ? [...document.querySelectorAll('.charge svg')].map(svg => ({
+        label: svg.getAttribute('aria-label'),
+        lines: [...svg.querySelectorAll('path.line')].map(p => ({ cls: p.getAttribute('class'), parts: (p.getAttribute('d').match(/M/g) || []).length, stroke: getComputedStyle(p).stroke })),
+      })) : [],
       cellsChart: q('.cells svg') ? cellsChart(q('.cells')) : null,
       // Karten der ersten Liste in ihrer Reihenfolge (Reifendruck, Hochvoltakku).
       listOrder: q('.list') ? [...q('.list').children].map(el => el.classList[0]) : [],
@@ -604,6 +662,12 @@
         pick.focus();
         pick.value = what.slice(9);
         return pick.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (what.startsWith('row:')) {
+        // Zeile der Ladevorgangsliste (0-basiert).
+        const row = document.querySelectorAll('.charge .row')[Number(what.slice(4))];
+        if (row) return row.click();
+        return calls.push('ZEILE FEHLT: ' + what);
       }
       if (what.startsWith('card:')) {
         // Knopf mit diesem Text in der Karte mit diesem Namen: card:<Name>:<Knopftext>.

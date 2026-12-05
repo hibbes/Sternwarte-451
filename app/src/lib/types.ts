@@ -159,3 +159,53 @@ export interface StatusReport {
    *  schläft, die Werte sind der letzte Stand. null: nicht feststellbar. */
   live: boolean | null;
 }
+
+/** Ladeprotokoll (ladung.rs, charge.rs): Feldnamen wie im Backend (snake_case). */
+export interface SeriesPoint { t: number; kw: number | null; soc: number | null }
+/** Ein Zellvektor: Ladestand, Zellspannungen min, Mittel, max in mV. */
+export interface CellPoint { t: number; soc: number | null; min: number; mean: number; max: number }
+/** Ein Ladevorgang: Kennzahlen (flach) plus Zeitreihen und Lücken. Fehlen Zellwerte, ist
+ *  `cells` leer und die Zellgrößen sind null. */
+export interface SessionOut {
+  /** Unix-Sekunden (UTC) des ersten Messpunkts. */
+  start: number;
+  minutes: number | null;
+  soc_from: number | null; soc_to: number | null;
+  real_soc_from: number | null; real_soc_to: number | null;
+  kwh: number | null;
+  kw_mean: number | null; kw_max: number | null;
+  spread_start_mv: number | null; spread_50_mv: number | null; spread_end_mv: number | null;
+  /** Bis zu fünf Zellen (Nummer 1-basiert, Abweichung vom Mittel in mV), tiefste zuerst. */
+  weakest: [number, number][];
+  temp_max: number | null;
+  charger_plate_max: number | null;
+  charger_socket_max: number | null;
+  /** false: ohne E-Zeile, läuft noch oder wurde unterbrochen. */
+  closed: boolean;
+  files: string[];
+  series: SeriesPoint[];
+  cells: CellPoint[];
+  /** Lücken (Ende des Vorgängers, Beginn), an denen Linien getrennt werden. */
+  gaps: [number, number][];
+}
+export interface FetchedFile { name: string; text: string; final_copy: boolean }
+/** Ergebnis einer Holen-Sitzung. `fetched[].text` trägt ganze Dateien: die Oberfläche
+ *  zeigt nur Zahl und Namen. available false: die Sitzung kam nicht zustande, note sagt warum. */
+export interface FetchReport {
+  available: boolean;
+  listed: number;
+  removed: string[];
+  fetched: FetchedFile[];
+  failed: string[];
+  more: boolean;
+  note: string | null;
+}
+/** Zellvektor eines Ladevorgangs nahe dem gesuchten Ladestand (Verlauf bei 80 %). */
+export interface TrendPoint { start: number; soc: number; dev_mv: number[] }
+export interface ChargeOut {
+  fetch: FetchReport | null;
+  /** Neueste zuerst. */
+  sessions: SessionOut[];
+  trend: TrendPoint[];
+  problems: string[];
+}

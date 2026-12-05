@@ -23,6 +23,8 @@ export interface BusyFlags {
   tyres: boolean;
   /** Zellwerte des Hochvoltakkus. */
   cells: boolean;
+  /** Ladevorgänge vom OVMS holen. */
+  charge: boolean;
   /** Fahrzeugstatus fürs Dashboard (Knopf "Aktualisieren"). */
   status: boolean;
   /** Verbindungstest beim Start oder im Einstellungsdialog. */
@@ -38,6 +40,7 @@ export function busyText(f: BusyFlags): string | null {
   if (f.times) return 'Lese Zeitangaben …';
   if (f.tyres) return 'Lese Reifendruck …';
   if (f.cells) return 'Lese Zellwerte …';
+  if (f.charge) return 'Hole Ladevorgänge …';
   if (f.status) return 'Lese Fahrzeugstatus …';
   if (f.connecting) return 'Prüfe Verbindung …';
   return null;

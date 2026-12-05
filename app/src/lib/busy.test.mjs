@@ -30,7 +30,7 @@ test('Zaehler ohne sinnvolle Zeit bleibt bei 0 s', () => {
 
 const IDLE = {
   reading: false, clearingAll: false, clearingOne: false, times: false, tyres: false,
-  cells: false, status: false, connecting: false,
+  cells: false, charge: false, status: false, connecting: false,
 };
 
 test('Ohne laufende Abfrage kein Text (keine Ladeanzeige)', () => {
@@ -44,6 +44,7 @@ test('Jede OVMS-Abfrage hat ihren eigenen Text', () => {
   assert.equal(busyText({ ...IDLE, clearingAll: true }), 'Lösche alle Fehlerspeicher …');
   assert.equal(busyText({ ...IDLE, tyres: true }), 'Lese Reifendruck …');
   assert.equal(busyText({ ...IDLE, cells: true }), 'Lese Zellwerte …');
+  assert.equal(busyText({ ...IDLE, charge: true }), 'Hole Ladevorgänge …');
   assert.equal(busyText({ ...IDLE, status: true }), 'Lese Fahrzeugstatus …');
   assert.equal(busyText({ ...IDLE, connecting: true }), 'Prüfe Verbindung …');
 });

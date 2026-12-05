@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
-  EcuReport, TyreReport, CellReport, ClearResult, ClearAllResult, TimesResult, StatusReport,
+  EcuReport, TyreReport, CellReport, ChargeOut, ClearResult, ClearAllResult, TimesResult, StatusReport,
 } from './types';
 export const api = {
   readAll: (host: string, password: string) => invoke<EcuReport[]>('read_all', { host, password }),
@@ -14,6 +14,10 @@ export const api = {
   tyrePressures: (host: string, password: string) => invoke<TyreReport>('tyre_pressures', { host, password }),
   // Zellwerte des Hochvoltakkus: eine Sitzung, nur Metriken lesen, kein CAN-Senden.
   cellValues: (host: string, password: string) => invoke<CellReport>('cell_values', { host, password }),
+  // Ladeprotokoll: lokal gespeicherte Ladevorgänge, ohne OVMS.
+  chargeSessions: () => invoke<ChargeOut>('charge_sessions'),
+  // Neue Ladevorgänge vom OVMS holen und aufräumen: eine SSH-Sitzung.
+  chargeFetch: (host: string, password: string) => invoke<ChargeOut>('charge_fetch', { host, password }),
   // confirmSafety: die zweite Rückfrage eines sicherheitsrelevanten Moduls ist bestätigt;
   // ohne sie lehnt das Backend dort ab. card: die Karte, wie sie angezeigt wird. Das
   // Backend liest den Fehlerspeicher in der Löschsitzung neu, löscht nur, was die Karte

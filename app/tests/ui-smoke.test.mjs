@@ -314,6 +314,41 @@ test('HV-Akku mit Antwort, aber ohne Zellwerte: keine Aussage zu Warnstufen', { 
   assert.match(t, /Die Werte meldet das Batteriesteuergerät über das OVMS\. Sie ersetzen keine Prüfung des Akkus in einer Fachwerkstatt mit Hochvolt-Qualifikation\.$/);
 });
 
+test('Ladevorgaenge: Ladeanzeige, Liste, Einzelansicht mit und ohne Zellwerte', { skip }, async () => {
+  const [start, busy, list, detail, noCells] = await run('chargeShown');
+  // Beim Start nur lokal (charge_sessions), leer: keine Karte.
+  assert.equal(start.charge, null);
+  assert.match(busy.busy ?? '', /^Hole Ladevorgänge …/);
+  assert.ok(busy.buttons.includes('[x] Ladevorgänge'), busy.buttons.join(' | '));
+  assert.equal(count(list.calls, 'charge_fetch'), 1, list.calls.join(' '));
+  const t = list.charge ?? '';
+  assert.match(t, /3 Ladevorgänge geholt, 2 auf dem OVMS aufgeräumt\./);
+  assert.match(t, /05\.12\.2026, \d\d:\d\d Uhr 1 h 25 min 41 % bis 80 % 12,3 kWh höchste 7,1 kW Zellspanne 18 mV/);
+  assert.match(t, /läuft noch oder wurde unterbrochen/);
+  assert.match(t, /Verlauf bei 80 %/);
+  assert.match(t, /Hinweise zu den Ladedateien \(1\)/);
+  assert.match(t, /Gemessen am Akku\. Netzseite und Wirkungsgrad liefert das OVMS bei diesem Fahrzeug nicht\.$/);
+  assert.doesNotMatch(t, /Keine Zellwerte/);
+  // Einzelansicht: Leistung/Ladestand (Luecke = zwei Stuecke) und Zellspanne mit drei Linien.
+  const [power, cellsPlot] = detail.chargeChart;
+  assert.equal(power.lines.length, 2);
+  assert.ok(power.lines.every(l => l.parts === 2), JSON.stringify(power));
+  assert.equal(cellsPlot.lines.length, 3);
+  assert.notEqual(power.lines[0].stroke, power.lines[1].stroke);
+  assert.match(detail.charge ?? '', /Fünf schwächste Zellen ZelleAbweichung vom Mittel63-43 mV62-30 mV/);
+  assert.match(detail.charge ?? '', /Ladesteckdosekein Wert/);
+  // Ohne Zellwerte: Hinweis statt Zelldiagramme, nur das Leistungsdiagramm.
+  assert.match(noCells.charge ?? '', /Keine Zellwerte: Das Batteriesteuergerät hat beim Laden nicht geantwortet\./);
+  assert.equal(noCells.chargeChart.length, 1);
+  assert.match(noCells.charge ?? '', /läuft noch oder wurde unterbrochen/);
+});
+
+test('Ladevorgaenge ohne Antwort vom OVMS: Notiz, keine Erfolgsmeldung', { skip }, async () => {
+  const [s] = await run('chargeNoAnswer');
+  assert.match(s.charge ?? '', /Keine Antwort vom OVMS\./);
+  assert.doesNotMatch(s.charge ?? '', /geholt/);
+});
+
 test('HV-Akku schlaegt fehl: Meldung, Anzeige weg, Knoepfe frei', { skip }, async () => {
   const [s] = await run('cellsFail');
   assert.equal(s.busy, null);
@@ -412,7 +447,7 @@ test('Knoepfe behalten ihren Text, die Live-Region steht schon vor der Abfrage',
   assert.equal(reading.statusInBusy, false);
   // Kein Textwechsel auf den Knoepfen: die Leiste springt nicht, die Anzeige sagt, was laeuft.
   assert.deepEqual(reading.actions.slice(0, 4),
-    ['[x] Fehler auslesen', '[x] Reifendruck', '[x] HV-Akku', '[ ] Einstellungen']);
+    ['[x] Fehler auslesen', '[x] Reifendruck', '[x] HV-Akku', '[x] Ladevorgänge']);
 });
 
 // Das eigene Auto (Einstellungen, "Dein smart"). Farben als berechnete CSS-Werte.

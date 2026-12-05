@@ -4,13 +4,14 @@
     conn, loadConn, loadVehicle, vehicleStatus, applyStatus, applyCards, applyAnswer, type Conn,
   } from '../lib/stores';
   import { api } from '../lib/api';
-  import type { EcuReport, TyreReport, CellReport, StatusReport } from '../lib/types';
+  import type { EcuReport, TyreReport, CellReport, ChargeOut, StatusReport } from '../lib/types';
   import { withTimes } from '../lib/format';
   import ConnectionBar from '../lib/components/ConnectionBar.svelte';
   import SpeechBubble from '../lib/components/SpeechBubble.svelte';
   import EcuCard from '../lib/components/EcuCard.svelte';
   import TyreCard from '../lib/components/TyreCard.svelte';
   import CellCard from '../lib/components/CellCard.svelte';
+  import ChargeCard from '../lib/components/ChargeCard.svelte';
   import Dashboard from '../lib/components/Dashboard.svelte';
   import SettingsDialog from '../lib/components/SettingsDialog.svelte';
   import Busy from '../lib/components/Busy.svelte';
@@ -26,6 +27,7 @@
   let reports = $state<EcuReport[]>([]);
   let tyre = $state<TyreReport | null>(null);
   let cells = $state<CellReport | null>(null);
+  let charge = $state<ChargeOut | null>(null);
   let loading = $state(false);
   let settingsOpen = $state(false);
   let c = $state<Conn>({ host: '', password: '', ok: false, checking: false, checked: false, error: null });
@@ -41,6 +43,7 @@
   onMount(async () => {
     // Das eigene Auto liegt lokal (vehicle.json) und spricht das OVMS nicht an: sofort laden.
     loadVehicle();
+    loadCharge();
     let seen = 0;
     try {
       seen = await api.loadNotice();
@@ -127,6 +130,31 @@
       toast = `Zellwerte nicht gelesen: ${e}`;
     } finally {
       cellsLoading = false;
+    }
+  }
+
+  // Ladevorgänge: beim Start nur die lokal gespeicherten (ohne OVMS), der Knopf holt neue vom
+  // OVMS (eine Sitzung, nur lesen, danach Aufräumen der gesicherten Dateien).
+  async function loadCharge() {
+    try {
+      charge = await api.chargeSessions();
+    } catch (e) {
+      toast = `Gespeicherte Ladevorgänge nicht gelesen: ${e}`;
+    }
+  }
+  let chargeLoading = $state(false);
+  async function readCharge() {
+    if (needSettings()) return;
+    if (ovmsBusy) return;
+    chargeLoading = true;
+    try {
+      const r = await api.chargeFetch(c.host, c.password);
+      charge = r;
+      if (r.fetch?.available) applyAnswer();
+    } catch (e) {
+      toast = `Ladevorgänge nicht geholt: ${e}`;
+    } finally {
+      chargeLoading = false;
     }
   }
 
@@ -218,7 +246,7 @@
   let settingsTesting = $state(false);
   const activity = $derived(busyText({
     reading: loading, clearingAll, clearingOne, times: timesFor !== null, tyres: tyreLoading,
-    cells: cellsLoading, status: statusLoading, connecting: c.checking || settingsTesting,
+    cells: cellsLoading, charge: chargeLoading, status: statusLoading, connecting: c.checking || settingsTesting,
   }));
   const ovmsBusy = $derived(activity !== null);
   // "Alle Fehler löschen" überspringt sicherheitsrelevante Module (nur einzeln, mit
@@ -257,6 +285,7 @@
   <button class="btn p" onclick={readAll} disabled={ovmsBusy}>Fehler auslesen</button>
   <button class="btn s" onclick={readTyres} disabled={ovmsBusy}>Reifendruck</button>
   <button class="btn s" onclick={readCells} disabled={ovmsBusy}>HV-Akku</button>
+  <button class="btn s" onclick={readCharge} disabled={ovmsBusy}>Ladevorgänge</button>
   <button class="btn s" onclick={() => settingsOpen = true}>Einstellungen</button>
   <!-- Kippschalter, per Tastatur bedienbar (Leertaste, Enter). Links Nur-Lesen, rechts
        CAN-Write; eingeschaltet in Warnfarbe. -->
@@ -282,6 +311,9 @@
     {#if tyre}<TyreCard report={tyre} />{/if}
     {#if cells}<CellCard report={cells} />{/if}
   </div>
+{/if}
+{#if charge && (charge.sessions.length > 0 || charge.fetch || charge.problems.length > 0)}
+  <div class="list"><ChargeCard out={charge} /></div>
 {/if}
 <div class="list">
   {#each reports as r}
