@@ -1,6 +1,6 @@
 use crate::capture;
 use crate::cells;
-use crate::charge::{FetchPlan, FetchReport, FetchedFile, LocalFile};
+use crate::charge::{valid_name, FetchPlan, FetchReport, FetchedFile, LocalFile};
 use crate::rdks;
 use crate::status;
 use crate::times::{self, Times};
@@ -1101,17 +1101,6 @@ const CHARGE_NO_SD_NOTE: &str =
     "Das OVMS zeigt keine SD-Karte. Ohne SD-Karte kann das Plugin nichts aufzeichnen.";
 const CHARGE_UNREADABLE_NOTE: &str = "Die Dateiliste des OVMS war nicht lesbar.";
 
-/// Dateiname eines Ladevorgangs: genau `^[0-9]{8}-[0-9]{4}\.csv$`. Nur solche Namen
-/// gelangen je in einen Pfad.
-fn valid_charge_name(name: &str) -> bool {
-    let b = name.as_bytes();
-    b.len() == 17
-        && b[..8].iter().all(u8::is_ascii_digit)
-        && b[8] == b'-'
-        && b[9..13].iter().all(u8::is_ascii_digit)
-        && &b[13..] == b".csv"
-}
-
 /// Die Konsole in Abschnitte: je Prompt ("OVMS#", "OVMS>") das Echo des Befehls (bis zum
 /// Zeilenende) und die Ausgabe bis zum naechsten Prompt, auch mitten in einer Zeile (eine
 /// Datei ohne Zeilenende am Schluss bekommt den Prompt direkt angehaengt). Je Abschnitt:
@@ -1203,10 +1192,7 @@ fn ls_readable(out: &str) -> bool {
 fn parse_vfs_ls(out: &str) -> Vec<(String, String)> {
     let mut files: Vec<(String, String)> = Vec::new();
     for (size, name) in out.lines().filter_map(ls_entry) {
-        if valid_charge_name(name)
-            && valid_size_token(size)
-            && !files.iter().any(|(n, _)| n == name)
-        {
+        if valid_name(name) && valid_size_token(size) && !files.iter().any(|(n, _)| n == name) {
             files.push((name.to_string(), size.to_string()));
         }
     }
@@ -1230,6 +1216,21 @@ fn size_matches(listed: &str, local_bytes: u64) -> bool {
     (local_bytes as f64 / factor - shown).abs() <= 0.05 + 1e-9
 }
 
+/// Ist die gelistete Groesse sicher groesser als die lokale Kopie (ausserhalb der Rundung)?
+fn listed_larger(listed: &str, local_bytes: u64) -> bool {
+    if !valid_size_token(listed) || size_matches(listed, local_bytes) {
+        return false;
+    }
+    let factor: f64 = match listed.chars().last() {
+        Some('k') => 1024.0,
+        Some('M') => 1024.0 * 1024.0,
+        _ => return listed.parse::<u64>().is_ok_and(|n| n > local_bytes),
+    };
+    listed[..listed.len() - 1]
+        .parse::<f64>()
+        .is_ok_and(|shown| shown * factor > local_bytes as f64)
+}
+
 /// Was die Sitzung tut. `rm` nur fuer gelistete Dateien mit gueltigem Namen, deren lokale
 /// Kopie da ist, zur Anzeige passt und endgueltig ist: sie hat eine E-Zeile, oder sie wurde
 /// geholt, als schon eine juengere Ladedatei gelistet war (`final_copy`), und auch jetzt
@@ -1239,31 +1240,44 @@ fn size_matches(listed: &str, local_bytes: u64) -> bool {
 pub fn fetch_plan(listing: &[(String, String)], local: &[LocalFile]) -> FetchPlan {
     let mut listed: Vec<&(String, String)> = Vec::new();
     for e in listing {
-        if valid_charge_name(&e.0) && !listed.iter().any(|x| x.0 == e.0) {
+        if valid_name(&e.0) && !listed.iter().any(|x| x.0 == e.0) {
             listed.push(e);
         }
     }
     listed.sort_by(|a, b| a.0.cmp(&b.0));
     let youngest = listed.last().map(|e| e.0.as_str());
-    let (mut rm, mut cat) = (Vec::new(), Vec::new());
+    let (mut rm, mut cat, mut mismatch) = (Vec::new(), Vec::new(), Vec::new());
     for (name, size) in listed.iter().map(|e| (&e.0, &e.1)) {
         let younger_listed = youngest != Some(name.as_str());
-        match local.iter().find(|l| &l.name == name) {
-            None => cat.push(name.clone()),
-            Some(l)
-                if size_matches(size, l.bytes)
-                    && (l.closed || (younger_listed && l.final_copy)) =>
-            {
+        let Some(l) = local.iter().find(|l| &l.name == name) else {
+            cat.push(name.clone());
+            continue;
+        };
+        let final_now = l.closed || (younger_listed && l.final_copy);
+        if size_matches(size, l.bytes) {
+            if !final_now {
+                cat.push(name.clone());
+            } else if l.clean {
                 rm.push(name.clone());
             }
-            Some(l) if !l.closed => cat.push(name.clone()),
-            Some(_) => {}
+            // Kopie mit Problemen: bleibt auf dem Modul, wird nicht jedes Mal neu geholt.
+        } else if listed_larger(size, l.bytes) || !final_now {
+            // Die Datei ist gewachsen oder die Kopie war nur ein Zwischenstand: neu holen
+            // (die Ablage behaelt den laengeren Text).
+            cat.push(name.clone());
+        } else {
+            mismatch.push(name.clone());
         }
     }
     let more = cat.len() > CHARGE_MAX_CAT;
     cat.truncate(CHARGE_MAX_CAT);
     rm.truncate(CHARGE_MAX_RM);
-    FetchPlan { rm, cat, more }
+    FetchPlan {
+        rm,
+        cat,
+        mismatch,
+        more,
+    }
 }
 
 /// Inhalte der `vfs cat`-Befehle zu `files`: je Datei der Abschnitt hinter ihrem Echo bis
@@ -1275,7 +1289,7 @@ fn split_cat(out: &str, files: &[String]) -> Vec<(String, Option<String>)> {
         .iter()
         .map(|f| {
             let body = command_output(out, &format!("vfs cat {CHARGE_DIR}{f}"))
-                .filter(|b| b.starts_with("K,"));
+                .filter(|b| b.starts_with("K,") || b.starts_with("L,"));
             (f.clone(), body)
         })
         .collect()
@@ -1369,6 +1383,7 @@ where
         removed: Vec::new(),
         fetched: Vec::new(),
         failed: Vec::new(),
+        mismatch: Vec::new(),
         more: false,
         note: None,
     };
@@ -1407,6 +1422,7 @@ where
     };
     report.available = true;
     report.more = plan.more;
+    report.mismatch = plan.mismatch.clone();
     for n in &plan.rm {
         // Nur die Bestaetigung des Moduls zaehlt als geloescht.
         match command_output(&out, &format!("vfs rm {CHARGE_DIR}{n}")) {
@@ -3570,6 +3586,7 @@ mod charge_fetch_tests {
             bytes,
             closed,
             final_copy: true,
+            clean: true,
         }
     }
     fn ls(entries: &[(&str, &str)]) -> Vec<(String, String)> {
@@ -3696,6 +3713,55 @@ mod charge_fetch_tests {
     }
 
     #[test]
+    fn plan_closed_copy_smaller_than_listed_is_fetched_again() {
+        let listing = ls(&[
+            ("20261201-0800.csv", "100"),
+            ("20261202-0800.csv", "712.4k"),
+        ]);
+        let local = [
+            lf("20261201-0800.csv", 60, true),
+            lf("20261202-0800.csv", 1000, true),
+        ];
+        let p = fetch_plan(&listing, &local);
+        assert!(p.rm.is_empty());
+        assert_eq!(p.cat, ["20261201-0800.csv", "20261202-0800.csv"]);
+        assert!(p.mismatch.is_empty());
+    }
+
+    #[test]
+    fn plan_closed_copy_larger_than_listed_is_kept_and_reported() {
+        let listing = ls(&[
+            ("20261201-0800.csv", "100"),
+            ("20261202-0800.csv", "712.4k"),
+        ]);
+        let local = [
+            lf("20261201-0800.csv", 140, true),
+            lf("20261202-0800.csv", 800_000, true),
+        ];
+        let p = fetch_plan(&listing, &local);
+        assert!(p.rm.is_empty() && p.cat.is_empty());
+        assert_eq!(p.mismatch, ["20261201-0800.csv", "20261202-0800.csv"]);
+    }
+
+    #[test]
+    fn plan_never_removes_a_copy_with_parse_problems() {
+        let listing = ls(&[
+            ("20261201-0800.csv", "100"),
+            ("20261202-0800.csv", "200"),
+            ("20261203-0800.csv", "300"),
+        ]);
+        let mut closed = lf("20261201-0800.csv", 100, true);
+        closed.clean = false;
+        let mut open_final = lf("20261202-0800.csv", 200, false);
+        open_final.clean = false;
+        let p = fetch_plan(&listing, &[closed, open_final]);
+        // Nichts loeschen, aber auch nicht jedes Mal neu holen (sonst belegt sie einen Holplatz).
+        assert!(p.rm.is_empty());
+        assert!(p.mismatch.is_empty());
+        assert_eq!(p.cat, ["20261203-0800.csv"]);
+    }
+
+    #[test]
     fn plan_never_removes_unlisted_or_unsaved_files() {
         let listing = ls(&[("20261201-0800.csv", "100")]);
         let p = fetch_plan(&listing, &[lf("20261130-0800.csv", 100, true)]);
@@ -3707,6 +3773,7 @@ mod charge_fetch_tests {
             FetchPlan {
                 rm: vec![],
                 cat: vec![],
+                mismatch: vec![],
                 more: false
             }
         );
@@ -3948,10 +4015,10 @@ mod charge_fetch_tests {
     #[test]
     fn fetch_lists_then_removes_and_fetches_in_one_session() {
         let card = Card::new(vec![
-            ("20261201-0800.csv", "57", BODY_A),
+            ("20261201-0800.csv", "55", BODY_A),
             ("20261202-0800.csv", "33", BODY_B),
         ]);
-        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
         assert_eq!(
             sent,
             [
@@ -3975,7 +4042,7 @@ mod charge_fetch_tests {
     #[test]
     fn fetched_copy_is_final_with_end_line_or_a_younger_file() {
         let card = Card::new(vec![
-            ("20261201-0800.csv", "57", BODY_A),
+            ("20261201-0800.csv", "55", BODY_A),
             ("20261202-0800.csv", "33", BODY_B),
             ("20261203-0800.csv", "33", BODY_B),
         ]);
@@ -4009,10 +4076,10 @@ mod charge_fetch_tests {
     #[test]
     fn fetch_second_stage_only_touches_paths_under_charge_dir() {
         let card = Card::new(vec![
-            ("20261201-0800.csv", "57", BODY_A),
+            ("20261201-0800.csv", "55", BODY_A),
             ("20261202-0800.csv", "33", BODY_B),
         ]);
-        let (_, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+        let (_, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
         let mut n = 0;
         for l in sent.iter().skip(2) {
             if l == "exit" {
@@ -4023,7 +4090,7 @@ mod charge_fetch_tests {
                 .or_else(|| l.strip_prefix("vfs cat "))
                 .unwrap_or_else(|| panic!("fremder Befehl {l}"));
             let name = path.strip_prefix(CHARGE_DIR).expect("ausserhalb");
-            assert!(valid_charge_name(name));
+            assert!(valid_name(name));
             n += 1;
         }
         assert_eq!(n, 2);
@@ -4031,7 +4098,7 @@ mod charge_fetch_tests {
 
     #[test]
     fn fetch_removes_nothing_on_wrong_size() {
-        let card = Card::new(vec![("20261201-0800.csv", "57", BODY_A)]);
+        let card = Card::new(vec![("20261201-0800.csv", "55", BODY_A)]);
         let (r, sent) = run(&card, &[lf("20261201-0800.csv", 50, true)]);
         assert!(sent.iter().all(|l| !l.starts_with("vfs rm")));
         assert!(r.removed.is_empty());
@@ -4039,9 +4106,9 @@ mod charge_fetch_tests {
 
     #[test]
     fn fetch_rm_counts_only_with_the_modules_confirmation() {
-        let mut card = Card::new(vec![("20261201-0800.csv", "57", BODY_A)]);
+        let mut card = Card::new(vec![("20261201-0800.csv", "55", BODY_A)]);
         card.rm_fails = true;
-        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
         assert!(sent.iter().any(|l| l.starts_with("vfs rm")));
         assert!(r.removed.is_empty());
         assert_eq!(r.failed, ["20261201-0800.csv"]);
@@ -4073,7 +4140,7 @@ mod charge_fetch_tests {
         let mut card = Card::new(vec![]);
         card.sd = "";
         card.charge = Some("");
-        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
         assert_eq!(
             sent,
             [
@@ -4097,7 +4164,7 @@ mod charge_fetch_tests {
     fn fetch_empty_charge_directory_with_sd_card_says_no_charges() {
         let mut card = Card::new(vec![]);
         card.charge = Some("");
-        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
         assert_eq!(sent.len(), 3);
         assert_eq!(sent[2], "exit");
         assert!(r.available);
@@ -4114,9 +4181,9 @@ mod charge_fetch_tests {
             "irgendwas Unerwartetes\r\n",
             "    57  05-Dec-2026 12:01  20261201-0800.csv\r\nError: x\r\n",
         ] {
-            let mut card = Card::new(vec![("20261201-0800.csv", "57", BODY_A)]);
+            let mut card = Card::new(vec![("20261201-0800.csv", "55", BODY_A)]);
             card.charge = Some(charge);
-            let (r, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+            let (r, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
             assert_eq!(sent.len(), 3, "{charge}");
             assert_eq!(sent[2], "exit");
             assert!(!r.available);
@@ -4130,7 +4197,7 @@ mod charge_fetch_tests {
 
     #[test]
     fn fetch_foreign_names_in_layout_are_ignored_silently() {
-        let mut card = Card::new(vec![("20261201-0800.csv", "57", BODY_B)]);
+        let mut card = Card::new(vec![("20261201-0800.csv", "33", BODY_B)]);
         card.charge = Some(
             "[DIR]    05-Dec-2026 12:01  alt/\r\n[P]      05-Dec-2026 12:01  x.txt\r\n    57  05-Dec-2026 12:01  readme.txt\r\n    33  05-Dec-2026 12:01  20261201-0800.csv\r\n",
         );
@@ -4197,7 +4264,7 @@ mod charge_fetch_tests {
                 out.push_str("OVMS# exit\r\r\n");
                 Ok(out)
             },
-            &[lf("20261201-0800.csv", 57, true)],
+            &[lf("20261201-0800.csv", 55, true)],
         );
         assert!(!r.available);
         assert_eq!(
@@ -4214,7 +4281,7 @@ mod charge_fetch_tests {
     #[test]
     fn abort_after_stage_two_was_sent_reports_nothing_done() {
         let card = Card::new(vec![
-            ("20261201-0800.csv", "57", BODY_A),
+            ("20261201-0800.csv", "55", BODY_A),
             ("20261202-0800.csv", "33", BODY_B),
         ]);
         let mut sent = Vec::new();
@@ -4231,7 +4298,7 @@ mod charge_fetch_tests {
                 assert!(staged);
                 Err("Verbindung verloren".to_string())
             },
-            &[lf("20261201-0800.csv", 57, true)],
+            &[lf("20261201-0800.csv", 55, true)],
         );
         assert!(sent.iter().any(|l| l.starts_with("vfs rm")));
         assert!(!r.available);
@@ -4242,10 +4309,10 @@ mod charge_fetch_tests {
     #[test]
     fn fetch_sends_nothing_with_metrics_or_xse() {
         let card = Card::new(vec![
-            ("20261201-0800.csv", "57", BODY_A),
+            ("20261201-0800.csv", "55", BODY_A),
             ("20261202-0800.csv", "33", BODY_B),
         ]);
-        let (_, sent) = run(&card, &[lf("20261201-0800.csv", 57, true)]);
+        let (_, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
         let all = sent.join("\n");
         assert!(!all.contains("metrics"));
         assert!(!all.contains("xse"));
@@ -4263,7 +4330,7 @@ mod charge_fetch_tests {
     #[test]
     fn stage_two_is_announced_with_the_planned_wait() {
         let card = Card::new(vec![
-            ("20261201-0800.csv", "57", BODY_A),
+            ("20261201-0800.csv", "55", BODY_A),
             ("20261202-0800.csv", "33", BODY_B),
         ]);
         let mut sent = Vec::new();
@@ -4279,9 +4346,95 @@ mod charge_fetch_tests {
                     st
                 })
             },
-            &[lf("20261201-0800.csv", 57, true)],
+            &[lf("20261201-0800.csv", 55, true)],
         );
         // Ein rm und ein cat: 20 + 15 + 2 s.
         assert_eq!(waits, [Duration::from_secs(37)]);
+    }
+
+    #[test]
+    fn report_names_copies_that_do_not_match_the_listed_size() {
+        let card = Card::new(vec![("20261201-0800.csv", "40", BODY_A)]);
+        let (r, sent) = run(&card, &[lf("20261201-0800.csv", 55, true)]);
+        assert_eq!(r.mismatch, ["20261201-0800.csv"]);
+        assert!(r.removed.is_empty() && r.fetched.is_empty() && r.failed.is_empty());
+        assert!(sent
+            .iter()
+            .all(|l| !l.starts_with("vfs rm") && !l.starts_with("vfs cat")));
+    }
+
+    const FULL: &str = include_str!("../testdata/charge_complete.csv");
+    const OPEN: &str = include_str!("../testdata/charge_nocells.csv");
+
+    /// Anzeige der Groesse wie `vfs ls`: Byte, ab 1 KB mit einer Nachkommastelle in k.
+    fn shown(len: usize) -> &'static str {
+        let t = if len < 1024 {
+            len.to_string()
+        } else {
+            format!("{:.1}k", len as f64 / 1024.0)
+        };
+        Box::leak(t.into_boxed_str())
+    }
+
+    /// Die lokale Ablage der App, wie ladung.rs sie aus dem Gespeicherten aufbaut.
+    fn stored(f: &FetchedFile) -> LocalFile {
+        let sess = crate::charge::parse_session(&f.name, &f.text);
+        let closed = sess.closed.is_some();
+        LocalFile {
+            name: f.name.clone(),
+            bytes: f.text.len() as u64,
+            closed,
+            final_copy: closed || f.final_copy,
+            clean: sess.format == 1 && sess.problems.is_empty(),
+        }
+    }
+
+    #[test]
+    fn round_trip_fetch_store_then_remove_on_the_second_run() {
+        let card = Card::new(vec![
+            ("20261205-1000.csv", shown(FULL.len()), FULL),
+            ("20261206-0900.csv", shown(OPEN.len()), OPEN),
+        ]);
+        let (first, sent) = run(&card, &[]);
+        assert!(sent.iter().all(|l| !l.starts_with("vfs rm")));
+        assert_eq!(first.fetched.len(), 2);
+        assert_eq!(first.fetched[0].text, FULL);
+        assert_eq!(first.fetched[1].text, OPEN);
+        let local: Vec<LocalFile> = first.fetched.iter().map(stored).collect();
+        assert!(local[0].closed && local[0].clean);
+        let (second, sent) = run(&card, &local);
+        assert_eq!(second.removed, ["20261205-1000.csv"]);
+        assert!(sent.contains(&format!("vfs rm {CHARGE_DIR}20261205-1000.csv")));
+        assert!(!sent.contains(&format!("vfs rm {CHARGE_DIR}20261206-0900.csv")));
+        assert!(second.mismatch.is_empty() && second.failed.is_empty());
+    }
+
+    #[test]
+    fn round_trip_with_wrong_size_never_removes() {
+        // Die Karte listet mehr Byte, als der Inhalt hat (abgeschnitten uebertragen).
+        let longer = shown(FULL.len() + 400);
+        let card = Card::new(vec![("20261205-1000.csv", longer, FULL)]);
+        let (first, _) = run(&card, &[]);
+        let local: Vec<LocalFile> = first.fetched.iter().map(stored).collect();
+        let (second, sent) = run(&card, &local);
+        assert!(second.removed.is_empty());
+        assert!(sent.iter().all(|l| !l.starts_with("vfs rm")));
+        // Gelistet groesser: neu geholt statt still uebergangen.
+        assert_eq!(second.fetched.len(), 1);
+        // Gelistet kleiner als die lokale Kopie: nicht loeschen, melden.
+        let card = Card::new(vec![("20261205-1000.csv", shown(FULL.len() - 400), FULL)]);
+        let (third, sent) = run(&card, &local);
+        assert_eq!(third.mismatch, ["20261205-1000.csv"]);
+        assert!(sent.iter().all(|l| !l.starts_with("vfs rm")));
+    }
+
+    #[test]
+    fn split_cat_accepts_a_file_that_starts_with_a_lost_line() {
+        let body = "L,1796520660,2\nK,1,1.1,type2,standard,12\nM,1,40\n";
+        let out = cat_out(&[("20261201-0800.csv", body)]);
+        let got = split_cat(&out, &[s("20261201-0800.csv")]);
+        assert_eq!(got[0].1.as_deref(), Some(body));
+        let bad = cat_out(&[("20261201-0800.csv", "Error: VFS file cannot be opened\n")]);
+        assert_eq!(split_cat(&bad, &[s("20261201-0800.csv")])[0].1, None);
     }
 }

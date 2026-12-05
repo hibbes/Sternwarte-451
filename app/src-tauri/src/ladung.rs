@@ -3,7 +3,7 @@
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use sternwarte451_core::charge::{
-    self, CellVector, ChargeSession, FetchReport, LocalFile, Summary, TrendPoint,
+    self, ChargeSession, FetchReport, LocalFile, Summary, TrendPoint,
 };
 use sternwarte451_core::ovms;
 use tauri::Manager;
@@ -17,16 +17,6 @@ fn ladung_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .app_data_dir()
         .map(|d| d.join("ladung"))
         .map_err(|e| format!("kein App-Datenverzeichnis: {e}"))
-}
-
-/// Dateiname eines Ladevorgangs: genau `^[0-9]{8}-[0-9]{4}\.csv$`.
-fn valid_name(name: &str) -> bool {
-    let b = name.as_bytes();
-    b.len() == 17
-        && b[..8].iter().all(u8::is_ascii_digit)
-        && b[8] == b'-'
-        && b[9..13].iter().all(u8::is_ascii_digit)
-        && &b[13..] == b".csv"
 }
 
 fn marker_path(dir: &Path, name: &str) -> PathBuf {
@@ -43,14 +33,16 @@ fn local_index(dir: &Path) -> Vec<LocalFile> {
         .filter_map(Result::ok)
         .filter_map(|e| {
             let name = e.file_name().to_str()?.to_string();
-            if !valid_name(&name) {
+            if !charge::valid_name(&name) {
                 return None;
             }
             let bytes = std::fs::read(e.path()).ok()?;
             let text = String::from_utf8_lossy(&bytes);
-            let closed = charge::parse_session(&name, &text).closed.is_some();
+            let parsed = charge::parse_session(&name, &text);
+            let closed = parsed.closed.is_some();
             Some(LocalFile {
                 final_copy: !closed && marker_path(dir, &name).exists(),
+                clean: parsed.format == 1 && parsed.problems.is_empty(),
                 name,
                 bytes: bytes.len() as u64,
                 closed,
@@ -61,11 +53,21 @@ fn local_index(dir: &Path) -> Vec<LocalFile> {
     files
 }
 
+/// Schreibt die Datei und zwingt sie auf den Datentraeger, bevor sie umbenannt wird: nach einem
+/// Absturz steht sonst unter dem Zielnamen eine leere oder halbe Datei, und die Karte loescht
+/// ihr Original.
+fn write_synced(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut f = std::fs::File::create(path)?;
+    f.write_all(data)?;
+    f.sync_all()
+}
+
 /// Legt eine geholte Datei ab: erst `<name>.tmp`, dann umbenennen. Eine vorhandene lokale
 /// Kopie wird nie durch einen kuerzeren Text ersetzt (offen oder geschlossen); dann bleibt
 /// alles wie es ist. Die Markerdatei `<name>.final` steht nur bei Endfassung ohne E-Zeile.
 fn store(dir: &Path, name: &str, text: &str, final_copy: bool) -> Result<(), String> {
-    if !valid_name(name) {
+    if !charge::valid_name(name) {
         return Err(format!("ungueltiger Dateiname: {name}"));
     }
     std::fs::create_dir_all(dir).map_err(|e| format!("Ordner nicht anlegbar: {e}"))?;
@@ -76,7 +78,7 @@ fn store(dir: &Path, name: &str, text: &str, final_copy: bool) -> Result<(), Str
         }
     }
     let tmp = dir.join(format!("{name}.tmp"));
-    std::fs::write(&tmp, text).map_err(|e| format!("{name} nicht schreibbar: {e}"))?;
+    write_synced(&tmp, text.as_bytes()).map_err(|e| format!("{name} nicht schreibbar: {e}"))?;
     if let Err(e) = std::fs::rename(&tmp, &target) {
         let _ = std::fs::remove_file(&tmp);
         return Err(format!("{name} nicht ablegbar: {e}"));
@@ -129,18 +131,6 @@ pub struct ChargeOut {
     pub problems: Vec<String>,
 }
 
-/// Ladestand eines Zellvektors: Messpunkt mit gleichem t, sonst der zeitlich naechste.
-fn vector_soc(s: &ChargeSession, v: &CellVector) -> Option<f32> {
-    if let Some(m) = s.samples.iter().find(|m| m.t == v.t && m.soc.is_some()) {
-        return m.soc;
-    }
-    s.samples
-        .iter()
-        .filter(|m| m.soc.is_some())
-        .min_by_key(|m| (m.t - v.t).abs())
-        .and_then(|m| m.soc)
-}
-
 fn session_out(s: &ChargeSession) -> SessionOut {
     SessionOut {
         summary: charge::summary(s),
@@ -159,7 +149,7 @@ fn session_out(s: &ChargeSession) -> SessionOut {
             .filter(|v| !v.mv.is_empty())
             .map(|v| CellPoint {
                 t: v.t,
-                soc: vector_soc(s, v),
+                soc: charge::vector_soc(s, v),
                 min: v.mv.iter().copied().min().unwrap_or(0),
                 mean: v.mv.iter().map(|&x| f32::from(x)).sum::<f32>() / v.mv.len() as f32,
                 max: v.mv.iter().copied().max().unwrap_or(0),
@@ -294,6 +284,17 @@ mod tests {
     }
 
     #[test]
+    fn local_index_marks_copies_with_problems_as_not_clean() {
+        let dir = scratch("clean");
+        store(&dir, NAME, CLOSED, false).unwrap();
+        let bad = format!("{CLOSED}M,1,2\n");
+        store(&dir, "20261205-1113.csv", &bad, false).unwrap();
+        let idx = local_index(&dir);
+        assert!(idx[0].clean);
+        assert!(!idx[1].clean && idx[1].closed);
+    }
+
+    #[test]
     fn final_marker_roundtrip() {
         let dir = scratch("final");
         store(&dir, NAME, OPEN, true).unwrap();
@@ -348,6 +349,7 @@ mod tests {
                 final_copy: true,
             }],
             failed: vec![],
+            mismatch: vec![],
             more: false,
             note: None,
         };

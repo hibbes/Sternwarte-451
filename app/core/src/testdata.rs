@@ -117,12 +117,14 @@ mod tests {
                 continue;
             }
             n += 1;
-            let lower = std::fs::read_to_string(&path).expect("lesbar").to_lowercase();
+            let lower = std::fs::read_to_string(&path)
+                .expect("lesbar")
+                .to_lowercase();
             for bad in ["wme", "odometer", "vin", "mybms"] {
                 assert!(!lower.contains(bad), "{name}: {bad}");
             }
         }
-        assert!(n >= 5, "zu wenige Ladetestdaten: {n}");
+        assert!(n >= 7, "zu wenige Ladetestdaten: {n}");
     }
 
     #[test]

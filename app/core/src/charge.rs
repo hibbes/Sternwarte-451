@@ -17,6 +17,17 @@ const GAP_SECONDS: i64 = 180;
 /// Unterstuetzte Formatversion.
 const FORMAT: u32 = 1;
 
+/// Dateiname eines Ladevorgangs: genau `^[0-9]{8}-[0-9]{4}\.csv$`. Nur solche Namen
+/// gelangen je in einen Pfad (auf der SD-Karte oder lokal); die Regel ist loeschrelevant.
+pub fn valid_name(name: &str) -> bool {
+    let b = name.as_bytes();
+    b.len() == 17
+        && b[..8].iter().all(u8::is_ascii_digit)
+        && b[8] == b'-'
+        && b[9..13].iter().all(u8::is_ascii_digit)
+        && &b[13..] == b".csv"
+}
+
 /// Eine Ladedatei, die die App schon lokal gespeichert hat (fuer die Holen-Sitzung).
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 pub struct LocalFile {
@@ -30,14 +41,20 @@ pub struct LocalFile {
     /// eine E-Zeile): die Datei wird nicht mehr beschrieben. Nur das erlaubt es, eine Kopie
     /// ohne E-Zeile auf dem Modul zu loeschen.
     pub final_copy: bool,
+    /// Die lokale Kopie liest sich ohne Probleme (Format 1, keine verworfene Zeile). Eine
+    /// Kopie mit Problemen wird auf dem Modul nie geloescht: Name und Groesse allein sagen
+    /// nicht, ob der Inhalt stimmt.
+    pub clean: bool,
 }
 
 /// Was eine Holen-Sitzung auf der SD-Karte tut: `rm` (lokal gesichert, darf weg), `cat`
-/// (holen, aelteste zuerst, hoechstens 5), `more` wenn mehr als 5 zu holen waeren.
+/// (holen, aelteste zuerst, hoechstens 5), `mismatch` (lokale Kopie abgeschlossen, aber
+/// groesser als gelistet: bleibt, wird nur gemeldet), `more` wenn mehr als 5 zu holen waeren.
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 pub struct FetchPlan {
     pub rm: Vec<String>,
     pub cat: Vec<String>,
+    pub mismatch: Vec<String>,
     pub more: bool,
 }
 
@@ -60,6 +77,9 @@ pub struct FetchReport {
     pub removed: Vec<String>,
     pub fetched: Vec<FetchedFile>,
     pub failed: Vec<String>,
+    /// Abgeschlossene lokale Kopien, deren Groesse nicht zur Liste passt und die nicht
+    /// kleiner sind als gelistet: nicht geloescht, nicht neu geholt.
+    pub mismatch: Vec<String>,
     pub more: bool,
     pub note: Option<String>,
 }
@@ -90,12 +110,13 @@ pub struct Sample {
     pub state: String,
 }
 
-/// Alle Zellspannungen (mV, Zelle 1 zuerst) und Temperaturen (°C) zu einem Zeitpunkt.
+/// Alle Zellspannungen (mV, Zelle 1 zuerst) und Temperaturen (°C, `None` = Fuehler veraltet)
+/// zu einem Zeitpunkt. Das Plugin schreibt die Temperaturen als ganze Zahlen in 0,1 °C.
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 pub struct CellVector {
     pub t: i64,
     pub mv: Vec<u16>,
-    pub temp: Vec<f32>,
+    pub temp: Vec<Option<f64>>,
 }
 
 /// Ein gelesener Ladevorgang.
@@ -159,8 +180,8 @@ fn parse_vector(f: &[&str]) -> Result<CellVector, ()> {
         .collect::<Result<Vec<u16>, ()>>()?;
     let temp = f[2 + CELLS..]
         .iter()
-        .map(|x| x.parse().map_err(|_| ()))
-        .collect::<Result<Vec<f32>, ()>>()?;
+        .map(|x| opt::<i32>(x).map(|o| o.map(|d| f64::from(d) / 10.0)))
+        .collect::<Result<Vec<Option<f64>>, ()>>()?;
     Ok(CellVector { t, mv, temp })
 }
 
@@ -219,7 +240,8 @@ pub fn parse_session(file: &str, text: &str) -> ChargeSession {
             s.charge_type = f.get(3).unwrap_or(&"").to_string();
             continue;
         }
-        if s.format == 0 {
+        // Nach einem Pufferueberlauf steht die L-Zeile vor K (Plugin: flush).
+        if s.format == 0 && kind != "L" {
             s.problems.push("Kopfzeile K fehlt".to_string());
             return s;
         }
@@ -336,7 +358,7 @@ pub fn merge(sessions: Vec<ChargeSession>) -> Vec<ChargeSession> {
 }
 
 /// Ladestand eines Zellvektors: der M-Zeile mit gleichem t, sonst der zeitlich naechsten.
-fn vector_soc(s: &ChargeSession, v: &CellVector) -> Option<f32> {
+pub fn vector_soc(s: &ChargeSession, v: &CellVector) -> Option<f32> {
     if let Some(m) = s.samples.iter().find(|m| m.t == v.t && m.soc.is_some()) {
         return m.soc;
     }
@@ -484,7 +506,7 @@ mod tests {
     }
     fn z(t: i64) -> String {
         let cells = vec!["3500"; 93].join(",");
-        let temps = ["10.0"; 9].join(",");
+        let temps = ["100"; 9].join(",");
         format!("Z,{t},{cells},{temps}\n")
     }
     fn sess(file: &str, body: &str, end: Option<i64>) -> ChargeSession {
@@ -568,7 +590,7 @@ mod tests {
         // Letzter Vektor bei 95 %: wird uebergangen, der bei 80 % zaehlt.
         let mut low = vec!["3500"; 93];
         low[6] = "3400";
-        let temps = ["10.0"; 9].join(",");
+        let temps = ["100"; 9].join(",");
         let body = m(1000, 80.0, -2.0, 1.0)
             + &format!("Z,1000,{},{temps}\n", low.join(","))
             + &m(1060, 95.0, -2.0, 1.1)
@@ -688,6 +710,8 @@ mod tests {
     const GAP: &str = include_str!("../testdata/charge_gap.csv");
     const LOST: &str = include_str!("../testdata/charge_lost.csv");
     const NOCELLS: &str = include_str!("../testdata/charge_nocells.csv");
+    const OVERFLOW: &str = include_str!("../testdata/charge_overflow.csv");
+    const STALETEMP: &str = include_str!("../testdata/charge_staletemp.csv");
 
     fn count(text: &str, kind: char) -> usize {
         text.lines().filter(|l| l.starts_with(kind)).count()
@@ -809,5 +833,73 @@ mod tests {
         assert_eq!(s.problems.len(), 1);
         assert!(s.problems[0].contains('M'));
         assert!(s.closed.is_some());
+    }
+
+    #[test]
+    fn vector_temperatures_are_tenths_of_a_degree() {
+        let s = parse_session("a.csv", COMPLETE);
+        let v = &s.vectors[0];
+        assert_eq!(v.temp.len(), 9);
+        assert_eq!(v.temp[0], Some(8.6));
+        assert_eq!(v.temp[8], Some(12.2));
+        assert!(v
+            .temp
+            .iter()
+            .all(|t| t.is_some_and(|x| (8.0..13.0).contains(&x))));
+    }
+
+    #[test]
+    fn empty_temperature_fields_keep_the_vector() {
+        let s = parse_session("a.csv", STALETEMP);
+        assert!(s.problems.is_empty(), "{:?}", s.problems);
+        assert_eq!(s.vectors.len(), count(STALETEMP, 'Z'));
+        assert!(!s.vectors.is_empty());
+        let v = &s.vectors[0];
+        assert_eq!(v.mv.len(), 93);
+        assert_eq!(v.temp, vec![None; 9]);
+        assert!(!summary(&s).weakest.is_empty());
+        assert!(!cell_trend(&[s], 60.0).is_empty());
+    }
+
+    #[test]
+    fn single_empty_temperature_field_is_none_and_garbage_drops_the_line() {
+        let mut lines: Vec<String> = COMPLETE.lines().map(String::from).collect();
+        let z = lines.iter().position(|l| l.starts_with('Z')).unwrap();
+        let mut f: Vec<String> = lines[z].split(',').map(String::from).collect();
+        let last = f.len() - 1;
+        f[last] = String::new();
+        lines[z] = f.join(",");
+        let s = parse_session("a.csv", &(lines.join("\n") + "\n"));
+        assert_eq!(s.vectors[0].temp[8], None);
+        assert_eq!(s.vectors[0].temp[0], Some(8.6));
+        f[last] = "heiss".into();
+        lines[z] = f.join(",");
+        let s = parse_session("a.csv", &(lines.join("\n") + "\n"));
+        assert_eq!(s.problems.len(), 1);
+    }
+
+    #[test]
+    fn file_starting_with_lost_line_before_k_is_readable() {
+        let s = parse_session("a.csv", OVERFLOW);
+        assert_eq!(s.format, 1);
+        assert!(s.problems.is_empty(), "{:?}", s.problems);
+        assert!(OVERFLOW.starts_with("L,"));
+        let n: u32 = OVERFLOW
+            .lines()
+            .next()
+            .unwrap()
+            .split(',')
+            .nth(2)
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(n > 0);
+        assert_eq!(s.lost, n);
+        assert_eq!(s.samples.len(), count(OVERFLOW, 'M'));
+        assert!(s.closed.is_some());
+        // Eine andere Zeile vor K bleibt ein Fehler.
+        let bad = parse_session("a.csv", "M,1,2\nK,1,1.1,type2,standard,12\n");
+        assert_eq!(bad.format, 0);
+        assert!(bad.problems.iter().any(|p| p.contains("Kopfzeile")));
     }
 }
