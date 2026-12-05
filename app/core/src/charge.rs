@@ -17,6 +17,40 @@ const GAP_SECONDS: i64 = 180;
 /// Unterstuetzte Formatversion.
 const FORMAT: u32 = 1;
 
+/// Eine Ladedatei, die die App schon lokal gespeichert hat (fuer die Holen-Sitzung).
+#[derive(serde::Serialize, Clone, Debug, PartialEq)]
+pub struct LocalFile {
+    /// Dateiname auf der SD-Karte (`JJJJMMTT-HHMM.csv`).
+    pub name: String,
+    /// Groesse der lokalen Kopie in Byte.
+    pub bytes: u64,
+    /// Die lokale Kopie hat eine E-Zeile.
+    pub closed: bool,
+}
+
+/// Was eine Holen-Sitzung auf der SD-Karte tut: `rm` (lokal gesichert, darf weg), `cat`
+/// (holen, aelteste zuerst, hoechstens 5), `more` wenn mehr als 5 zu holen waeren.
+#[derive(serde::Serialize, Clone, Debug, PartialEq)]
+pub struct FetchPlan {
+    pub rm: Vec<String>,
+    pub cat: Vec<String>,
+    pub more: bool,
+}
+
+/// Ergebnis einer Holen-Sitzung. `available` false: die Sitzung kam nicht zustande (`note`
+/// sagt warum). `fetched`: Dateiname und Inhalt; `failed`: Dateien, die nicht lesbar oder
+/// nicht loeschbar waren.
+#[derive(serde::Serialize, Clone, Debug, PartialEq)]
+pub struct FetchReport {
+    pub available: bool,
+    pub listed: usize,
+    pub removed: Vec<String>,
+    pub fetched: Vec<(String, String)>,
+    pub failed: Vec<String>,
+    pub more: bool,
+    pub note: Option<String>,
+}
+
 /// Ein Messpunkt (M-Zeile). Leere Felder sind `None`.
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 pub struct Sample {
@@ -163,8 +197,10 @@ pub fn parse_session(file: &str, text: &str) -> ChargeSession {
             }
             s.format = f.get(1).and_then(|x| x.parse().ok()).unwrap_or(0);
             if s.format != FORMAT {
-                s.problems
-                    .push(format!("Formatversion {} wird nicht gelesen", f.get(1).unwrap_or(&"")));
+                s.problems.push(format!(
+                    "Formatversion {} wird nicht gelesen",
+                    f.get(1).unwrap_or(&"")
+                ));
                 return s;
             }
             s.charge_type = f.get(3).unwrap_or(&"").to_string();
@@ -244,11 +280,19 @@ pub struct Summary {
 
 /// Zeit des letzten Messpunkts, ohne Messpunkte der letzte Zellvektor.
 fn last_t(s: &ChargeSession) -> i64 {
-    s.samples.last().map(|m| m.t).or_else(|| s.vectors.last().map(|v| v.t)).unwrap_or(0)
+    s.samples
+        .last()
+        .map(|m| m.t)
+        .or_else(|| s.vectors.last().map(|v| v.t))
+        .unwrap_or(0)
 }
 
 fn first_t(s: &ChargeSession) -> i64 {
-    s.samples.first().map(|m| m.t).or_else(|| s.vectors.first().map(|v| v.t)).unwrap_or(0)
+    s.samples
+        .first()
+        .map(|m| m.t)
+        .or_else(|| s.vectors.first().map(|v| v.t))
+        .unwrap_or(0)
 }
 
 /// Fuehrt Dateien eines durch Skript-Neuladen unterbrochenen Ladevorgangs zusammen und
@@ -262,9 +306,7 @@ pub fn merge(sessions: Vec<ChargeSession>) -> Vec<ChargeSession> {
     let mut out: Vec<ChargeSession> = Vec::new();
     for next in all {
         match out.last_mut() {
-            Some(cur)
-                if cur.closed.is_none() && first_t(&next) - last_t(cur) < JOIN_SECONDS =>
-            {
+            Some(cur) if cur.closed.is_none() && first_t(&next) - last_t(cur) < JOIN_SECONDS => {
                 cur.gaps.push((last_t(cur), first_t(&next)));
                 cur.gaps.extend(next.gaps);
                 cur.files.extend(next.files);
@@ -299,7 +341,9 @@ fn max_of(values: impl Iterator<Item = f32>) -> Option<f32> {
 /// Abweichung jeder Zelle vom Mittel des Vektors in mV (Index 0 = Zelle 1).
 fn deviations(v: &CellVector) -> Vec<i32> {
     let mean = v.mv.iter().map(|&x| x as f32).sum::<f32>() / v.mv.len().max(1) as f32;
-    v.mv.iter().map(|&x| (x as f32 - mean).round() as i32).collect()
+    v.mv.iter()
+        .map(|&x| (x as f32 - mean).round() as i32)
+        .collect()
 }
 
 fn spread(m: &Sample) -> Option<i32> {
@@ -309,7 +353,12 @@ fn spread(m: &Sample) -> Option<i32> {
 pub fn summary(s: &ChargeSession) -> Summary {
     let socs = || s.samples.iter().filter_map(|m| m.soc);
     let reals = || s.samples.iter().filter_map(|m| m.real_soc);
-    let kws: Vec<f32> = s.samples.iter().filter_map(|m| m.kw).map(f32::abs).collect();
+    let kws: Vec<f32> = s
+        .samples
+        .iter()
+        .filter_map(|m| m.kw)
+        .map(f32::abs)
+        .collect();
     // kWh: Teilmaxima summieren, ein Rueckgang des Zaehlers beginnt einen neuen Teil.
     let kwh = {
         let mut total = 0.0f32;
@@ -362,7 +411,11 @@ pub fn summary(s: &ChargeSession) -> Summary {
         real_soc_from: reals().next(),
         real_soc_to: reals().next_back(),
         kwh,
-        kw_mean: if kws.is_empty() { None } else { Some(kws.iter().sum::<f32>() / kws.len() as f32) },
+        kw_mean: if kws.is_empty() {
+            None
+        } else {
+            Some(kws.iter().sum::<f32>() / kws.len() as f32)
+        },
         kw_max: max_of(kws.iter().copied()),
         spread_start_mv: with_cells().next().and_then(spread),
         spread_50_mv,
@@ -399,7 +452,11 @@ pub fn cell_trend(sessions: &[ChargeSession], soc: f32) -> Vec<TrendPoint> {
                 .filter_map(|v| Some((v, vector_soc(s, v)?)))
                 .filter(|(_, x)| (x - soc).abs() <= SOC_TOLERANCE)
                 .min_by(|a, b| (a.1 - soc).abs().total_cmp(&(b.1 - soc).abs()))?;
-            Some(TrendPoint { start: first_t(s), soc: x, dev_mv: deviations(v) })
+            Some(TrendPoint {
+                start: first_t(s),
+                soc: x,
+                dev_mv: deviations(v),
+            })
         })
         .collect()
 }
@@ -425,8 +482,16 @@ mod tests {
         parse_session(file, &text)
     }
     fn two_files(second_start: i64, first_end: Option<i64>) -> Vec<ChargeSession> {
-        let a = sess("a.csv", &(m(1000, 40.0, -2.0, 1.0) + &m(1060, 41.0, -2.0, 1.1)), first_end);
-        let b = sess("b.csv", &(m(second_start, 42.0, -2.0, 0.1) + &m(second_start + 60, 43.0, -2.0, 0.2)), None);
+        let a = sess(
+            "a.csv",
+            &(m(1000, 40.0, -2.0, 1.0) + &m(1060, 41.0, -2.0, 1.1)),
+            first_end,
+        );
+        let b = sess(
+            "b.csv",
+            &(m(second_start, 42.0, -2.0, 0.1) + &m(second_start + 60, 43.0, -2.0, 0.2)),
+            None,
+        );
         vec![b, a]
     }
 
@@ -444,7 +509,12 @@ mod tests {
         let last_kwh = s.samples.last().unwrap().kwh.unwrap();
         assert_eq!(u.kwh, Some(last_kwh));
         assert!(last_kwh > 4.0);
-        let max = s.samples.iter().filter_map(|x| x.kw).map(f32::abs).fold(0.0, f32::max);
+        let max = s
+            .samples
+            .iter()
+            .filter_map(|x| x.kw)
+            .map(f32::abs)
+            .fold(0.0, f32::max);
         assert_eq!(u.kw_max, Some(max));
         let mean = u.kw_mean.unwrap();
         assert!(mean > 0.0 && mean <= max + 1e-3, "{mean}");
@@ -457,11 +527,20 @@ mod tests {
         let s = parse_session("a.csv", COMPLETE);
         let u = summary(&s);
         let first = &s.samples[0];
-        assert_eq!(u.spread_start_mv, Some((first.cell_max.unwrap() - first.cell_min.unwrap()) as i32));
+        assert_eq!(
+            u.spread_start_mv,
+            Some((first.cell_max.unwrap() - first.cell_min.unwrap()) as i32)
+        );
         let at50 = s.samples.iter().find(|x| x.soc == Some(50.0)).unwrap();
-        assert_eq!(u.spread_50_mv, Some((at50.cell_max.unwrap() - at50.cell_min.unwrap()) as i32));
+        assert_eq!(
+            u.spread_50_mv,
+            Some((at50.cell_max.unwrap() - at50.cell_min.unwrap()) as i32)
+        );
         let last = s.samples.last().unwrap();
-        assert_eq!(u.spread_end_mv, Some((last.cell_max.unwrap() - last.cell_min.unwrap()) as i32));
+        assert_eq!(
+            u.spread_end_mv,
+            Some((last.cell_max.unwrap() - last.cell_min.unwrap()) as i32)
+        );
         assert_eq!(u.weakest.len(), 5);
         let nums: Vec<u8> = u.weakest.iter().map(|w| w.0).collect();
         for c in [62u8, 63, 93] {
@@ -514,7 +593,10 @@ mod tests {
 
     #[test]
     fn kwh_sums_segment_maxima_after_restart() {
-        let body = m(1000, 40.0, -2.0, 1.0) + &m(1060, 41.0, -2.0, 1.5) + &m(1120, 42.0, -2.0, 0.1) + &m(1180, 43.0, -2.0, 0.4);
+        let body = m(1000, 40.0, -2.0, 1.0)
+            + &m(1060, 41.0, -2.0, 1.5)
+            + &m(1120, 42.0, -2.0, 0.1)
+            + &m(1180, 43.0, -2.0, 0.4);
         let u = summary(&sess("a.csv", &body, None));
         assert!((u.kwh.unwrap() - 1.9).abs() < 1e-4);
     }
