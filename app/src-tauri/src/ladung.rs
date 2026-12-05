@@ -42,7 +42,7 @@ fn local_index(dir: &Path) -> Vec<LocalFile> {
             let closed = parsed.closed.is_some();
             Some(LocalFile {
                 final_copy: !closed && marker_path(dir, &name).exists(),
-                clean: parsed.format == 1 && parsed.problems.is_empty(),
+                clean: parsed.format == 1 && parsed.problems.is_empty() && text.ends_with('\n'),
                 name,
                 bytes: bytes.len() as u64,
                 closed,
@@ -292,6 +292,17 @@ mod tests {
         let idx = local_index(&dir);
         assert!(idx[0].clean);
         assert!(!idx[1].clean && idx[1].closed);
+    }
+
+    #[test]
+    fn local_index_marks_copy_without_trailing_newline_as_not_clean() {
+        let dir = scratch("cleannl");
+        store(&dir, NAME, CLOSED, false).unwrap();
+        let cut = CLOSED.trim_end_matches('\n');
+        store(&dir, "20261205-1113.csv", cut, false).unwrap();
+        let idx = local_index(&dir);
+        assert!(idx[0].clean);
+        assert!(!idx[1].clean);
     }
 
     #[test]

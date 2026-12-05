@@ -197,7 +197,7 @@ export interface FetchReport {
   removed: string[];
   fetched: FetchedFile[];
   failed: string[];
-  /** Abgeschlossene lokale Kopien, deren Größe nicht zur Liste passt: nicht aufgeräumt. */
+  /** Fertige lokale Kopien (abgeschlossen oder endgültig), die größer sind als gelistet: nicht aufgeräumt. */
   mismatch: string[];
   more: boolean;
   note: string | null;

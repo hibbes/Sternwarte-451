@@ -32,11 +32,12 @@ Auto auf seinen Bussen erzählt.
      `/store/scripts/ovmsmain.js` die Zeile `ladelog451 = require('lib/ladelog451');`
      ergänzen, dann `script reload`. Der Knopf "Ladevorgänge" der App holt die Dateien in
      einer SSH-Sitzung und räumt danach die SD-Karte auf: gelöscht wird nur, wenn eine lokale
-     Kopie mit gleichem Namen da ist, sich ohne Probleme lesen lässt, ihre Größe zur Anzeige
-     des OVMS passt (bei k und M nur auf die gerundete Anzeige genau, der Inhalt wird nicht
-     Byte für Byte verglichen) und die Datei abgeschlossen ist oder eine jüngere gelistet
-     wird; die jüngste unfertige Datei bleibt. Passt die Größe einer abgeschlossenen Kopie
-     nicht, bleibt die Datei auf dem OVMS und die Karte meldet es. Nicht verfügbar sind die
+     Kopie mit gleichem Namen da ist, sich ohne Probleme lesen lässt und mit einem Zeilenende
+     endet, ihre Größe zur Anzeige des OVMS passt (bei k und M nur auf die gerundete Anzeige
+     genau, der Inhalt wird nicht Byte für Byte verglichen) und die Datei abgeschlossen ist oder
+     eine jüngere gelistet wird; die jüngste unfertige Datei bleibt. Ist die Kopie größer als
+     angezeigt, bleibt die Datei auf dem OVMS und die Karte meldet es (eine größer angezeigte
+     Datei wird neu geholt). Nicht verfügbar sind die
      Netzseite und der Wirkungsgrad, die liefert dieses Auto nicht. Beim Laden ohne Zündung
      gab das BMS im ersten Test (05.12.2026) keine Zellwerte.
 3. **Datengrundlagen** (`dbc/`, `doc/`, `tools/`): DBC-Dateien der Broadcast-Signale,

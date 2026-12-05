@@ -48,8 +48,8 @@ pub struct LocalFile {
 }
 
 /// Was eine Holen-Sitzung auf der SD-Karte tut: `rm` (lokal gesichert, darf weg), `cat`
-/// (holen, aelteste zuerst, hoechstens 5), `mismatch` (lokale Kopie abgeschlossen, aber
-/// groesser als gelistet: bleibt, wird nur gemeldet), `more` wenn mehr als 5 zu holen waeren.
+/// (holen, aelteste zuerst, hoechstens 5), `mismatch` (fertige lokale Kopie, abgeschlossen oder
+/// endgueltig, aber groesser als gelistet: bleibt, wird nur gemeldet), `more` wenn mehr als 5 zu holen waeren.
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 pub struct FetchPlan {
     pub rm: Vec<String>,
@@ -77,8 +77,8 @@ pub struct FetchReport {
     pub removed: Vec<String>,
     pub fetched: Vec<FetchedFile>,
     pub failed: Vec<String>,
-    /// Abgeschlossene lokale Kopien, deren Groesse nicht zur Liste passt und die nicht
-    /// kleiner sind als gelistet: nicht geloescht, nicht neu geholt.
+    /// Fertige lokale Kopien (abgeschlossen oder endgueltig), die groesser sind als gelistet:
+    /// nicht geloescht, nicht neu geholt.
     pub mismatch: Vec<String>,
     pub more: bool,
     pub note: Option<String>,

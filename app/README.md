@@ -67,10 +67,10 @@ teilbares Diagnosemittel gedacht.
   des Plugins `tpms451.js`.
 - Auf Knopfdruck ("Ladevorgänge") eine Karte mit den vom Plugin `ladelog451.js` aufgezeichneten
   Ladevorgängen. Die App holt die Dateien in einer SSH-Sitzung, speichert sie lokal und räumt
-  danach die SD-Karte auf (nur bei lokaler Kopie gleichen Namens ohne Leseprobleme, passender
-  Größe laut Anzeige des OVMS und abgeschlossener oder von einer jüngeren abgelöster Datei;
-  bei abweichender Größe bleibt die Datei und die Karte meldet es). Netzseite und Wirkungsgrad
-  gibt es bei diesem Auto nicht.
+  danach die SD-Karte auf (nur bei lokaler Kopie gleichen Namens ohne Leseprobleme und mit
+  Zeilenende, passender Größe laut Anzeige des OVMS und abgeschlossener oder von einer jüngeren
+  abgelöster Datei; ist die Kopie größer als angezeigt, bleibt die Datei und die Karte meldet
+  es). Netzseite und Wirkungsgrad gibt es bei diesem Auto nicht.
 - Auf Knopfdruck ("HV-Akku") eine Karte "Hochvoltakku" mit den Zellwerten des
   Hochvoltakkus, direkt unter der Reifendruck-Karte. Die App liest dafür in einer SSH-Sitzung
   nur Metriken, die das OVMS vom Batteriesteuergerät (BMS) vorhält: `metrics list v.b.` (das

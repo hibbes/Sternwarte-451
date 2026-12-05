@@ -523,8 +523,8 @@ function buildFixtures() {
 
   // L mitten in der Datei: ein Schreibvorgang nach Ausfall der SD-Karte beginnt mit der L-Zeile.
   const l0 = 1796500000;
-  const lostRaw = run([...sess(l0, 12, { soc0: 41, real0: 47.5 }), [l0 + 600, metrics(10, { ...live, soc0: 41, real0: 47.5, pilot: false, state: 'done' })]]);
-  const lostLines = [...lostRaw.slice(0, 8), mod.lineL(l0 + 241, 3), ...lostRaw.slice(8)];
+  const lostRaw = run([...sess(l0, 12, { soc0: 41, real0: 47.5 }), [l0 + 720, metrics(10, { ...live, soc0: 41, real0: 47.5, pilot: false, state: 'done' })]]);
+  const lostLines = [...lostRaw.slice(0, 8), mod.lineL(l0 + 301, 3), ...lostRaw.slice(8)];
 
   // Offen: ohne E-Zeile, die letzte Zeile ist abgeschnitten.
   const o0 = 1796480000;
