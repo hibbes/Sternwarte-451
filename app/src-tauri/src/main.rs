@@ -3,6 +3,7 @@
 mod befund;
 mod commands;
 mod config;
+mod ladung;
 
 fn main() {
     tauri::Builder::default()
@@ -15,6 +16,8 @@ fn main() {
             commands::clear_dtc,
             commands::clear_all,
             commands::read_times,
+            ladung::charge_sessions,
+            ladung::charge_fetch,
             config::load_config,
             config::save_config,
             config::load_notice,
