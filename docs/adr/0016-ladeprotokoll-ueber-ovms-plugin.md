@@ -115,3 +115,9 @@ Erwogen in der Spec vom 05.12.2026:
   Plugin begann eine neue. Nach der ursprünglichen Fassung von Nr. 5 wäre die alte Datei für
   immer auf der SD-Karte geblieben. Marek: „Ja, die App soll sie löschen dürfen“. Seitdem gilt
   eine Datei auch als abgeschlossen, wenn `vfs ls` eine jüngere Ladedatei zeigt.
+- **05.12.2026, erste Erprobung der Karte „Ladevorgänge“** (Arbeitsnotiz 05.12.2026, Stand 57dfddd):
+  Erstes Holen am Abend holte beide Dateien des Vormittags vollständig, die erste mit Merkdatei
+  `.final`, die zweite mit `E`-Zeile. Beim nächsten Holen löschte die App beide auf der SD-Karte, danach
+  meldete die Karte „Auf dem OVMS lagen keine Ladedateien.“ Die Meldung zum Aufräumen wurde nicht
+  abgelesen, der Antworttext des Moduls auf `vfs rm` ist damit noch unbestätigt; er betrifft nur die
+  Meldung, nicht die Sicherheit. Holen während einer Ladung und `m.monotonic` folgen beim nächsten Laden.
