@@ -457,3 +457,119 @@ test('Quelltext liest nur: kein Exec, kein metrics set, kein CAN, keine Benachri
 test('Quelltext ohne Gedankenstriche', () => {
   assert.ok(!/[\u2013\u2014]/.test(SOURCE));
 });
+
+// --- Testdateien der App aus dem Code-Pfad des Plugins ------------------------------------
+// Die Ladedateien unter app/core/testdata/charge_*.csv entstehen hier aus step(), den
+// Zeilenbauern und capBuffer() mit erfundenen Werten. Dieser Test baut sie neu und vergleicht
+// mit den eingecheckten Dateien, damit App-Parser und Plugin-Format nicht auseinanderlaufen.
+// Neu schreiben nach einer Formatänderung: UPDATE_FIXTURES=1 node --test ovms-plugin/
+import { writeFileSync, existsSync } from 'node:fs';
+
+const FIXTURE_DIR = fileURLToPath(new URL('../app/core/testdata/', import.meta.url));
+
+/** Erfundene Messwerte einer Minute: soc steigt, drei Zellen liegen tief, Zahlen aus einem festen Zähler. */
+function fixtureBuilder() {
+  const { mod } = load();
+  let seed = 7;
+  const noise = (amp) => { seed = (seed * 1103515245 + 12345) % 2147483648; return ((seed >> 8) % (2 * amp + 1)) - amp; };
+  const metrics = (i, { soc0, real0, kwh0, volt, amp, kw, v12, charging = true, pilot = true, state = 'charging', cells: withCells = true }) => {
+    const soc = soc0 + 0.5 * i;
+    const m = {
+      'v.c.charging': charging, 'v.c.pilot': pilot, 'v.c.state': state, 'v.c.type': 'type2', 'v.c.mode': 'standard',
+      'v.c.kwh': kwh0 + 0.04 * i, 'v.b.soc': soc, 'xse.v.b.real.soc': real0 + 0.5 * i,
+      'v.b.voltage': volt, 'v.b.current': amp, 'v.b.power': kw, 'v.b.12v.voltage': v12,
+      'xse.v.nlg6.amps.setpoint': 12,
+    };
+    if (withCells) {
+      const base = 3.4 + (soc - 30) * 0.004;
+      const v = Array.from({ length: 93 }, () => base + noise(3) / 1000);
+      v[61] -= 0.045; v[62] -= 0.04; v[92] -= 0.038;
+      m['v.b.c.voltage'] = v;
+      m['v.b.c.temp'] = [8.64, 9.1, 9.5, 10, 10.5, 11, 11.5, 12, 12.2344];
+      m['xse.v.nlg6.temp.coolingplate'] = 5; m['xse.v.nlg6.temp.socket'] = 7; m['xse.v.nlg6.dc.hv'] = 351.1;
+    }
+    return m;
+  };
+  /** Läuft step() über (t, Metriken)-Paare, wie tick() jede Minute; stale = Namen veralteter Metriken. */
+  const run = (ticks, stale = []) => {
+    const lines = [];
+    let st = null;
+    for (const [t, m] of ticks) {
+      const r = mod.step(st, mod.fresh(m, (n) => stale.includes(n)), t);
+      lines.push(...r.lines);
+      st = r.state;
+    }
+    return lines;
+  };
+  return { mod, metrics, run };
+}
+
+function buildFixtures() {
+  const { mod, metrics, run } = fixtureBuilder();
+  const live = { soc0: 30, real0: 36.5, kwh0: 0, volt: 351.8, amp: 6, kw: -2.11, v12: 15.15 };
+  const sess = (t0, n, o = {}) => Array.from({ length: n }, (_, i) => [t0 + 60 * i, metrics(i, { ...live, ...o })]);
+  const off = (t, o = {}) => [[t, metrics(0, { ...live, ...o, charging: false, state: 'done' })]];
+  const text = (lines) => lines.join('\n') + '\n';
+
+  // Vollständig: 2 Stunden, Z alle 10 Minuten, zwei Zeitpunkte ohne Ladung beenden den Vorgang.
+  const t0 = 1796470000;
+  const complete = run([...sess(t0, 120), ...off(t0 + 7200), ...off(t0 + 7260)]);
+
+  // Lücke: fünf Minuten fehlen (Modul neu geladen), pilot_off beendet.
+  const g0 = 1796490000;
+  const lv = { ...live, soc0: 41, real0: 47.5 };
+  const gapTicks = Array.from({ length: 10 }, (_, i) => [g0 + 60 * i + (i < 5 ? 0 : 460), metrics(i, lv)]);
+  const gapLines = run([...gapTicks, [g0 + 1000, metrics(10, { ...lv, pilot: false, state: 'done' })]]);
+
+  // L mitten in der Datei: ein Schreibvorgang nach Ausfall der SD-Karte beginnt mit der L-Zeile.
+  const l0 = 1796500000;
+  const lostRaw = run([...sess(l0, 12, { soc0: 41, real0: 47.5 }), [l0 + 600, metrics(10, { ...live, soc0: 41, real0: 47.5, pilot: false, state: 'done' })]]);
+  const lostLines = [...lostRaw.slice(0, 8), mod.lineL(l0 + 241, 3), ...lostRaw.slice(8)];
+
+  // Offen: ohne E-Zeile, die letzte Zeile ist abgeschnitten.
+  const o0 = 1796480000;
+  const openLines = run(sess(o0, 10, { soc0: 41, real0: 47.5 }));
+  const openText = text(openLines).slice(0, -30);
+
+  // Plugin 1.1 beim Laden ohne Zündung: Zellen, Fühler, Ladegerät und Sollstrom veraltet.
+  const n0 = 1796510000;
+  const nocells = run(sess(n0, 8, { soc0: 57, real0: 63, kwh0: 3, volt: 359.6, amp: 5.9, kw: -2.12, v12: 15.13 }),
+    ['v.b.c.voltage', 'v.b.c.temp', 'xse.v.nlg6.temp.coolingplate', 'xse.v.nlg6.temp.socket', 'xse.v.nlg6.dc.hv', 'xse.v.nlg6.amps.setpoint']);
+
+  // Pufferüberlauf: der erste Schreibvorgang danach beginnt mit L vor K (wie flush()).
+  const v0 = 1796520000;
+  const full = run([...sess(v0, 10, { soc0: 50, real0: 56 }), [v0 + 600, metrics(10, { ...live, soc0: 50, real0: 56, pilot: false, state: 'done' })]]);
+  const capped = mod.capBuffer(full, 1200);
+  const overflow = [mod.lineL(v0 + 660, capped.dropped), ...capped.lines];
+
+  // Frische Zellspannungen, veraltete Temperaturen: neun leere Temperaturfelder in Z.
+  const s0 = 1796530000;
+  const staleTemp = run([...sess(s0, 12, { soc0: 60, real0: 66 }), [s0 + 720, metrics(12, { ...live, soc0: 60, real0: 66, pilot: false, state: 'done' })]], ['v.b.c.temp']);
+
+  return {
+    'charge_complete.csv': text(complete),
+    'charge_gap.csv': text(gapLines),
+    'charge_lost.csv': text(lostLines),
+    'charge_open.csv': openText,
+    'charge_nocells.csv': text(nocells),
+    'charge_overflow.csv': text(overflow),
+    'charge_staletemp.csv': text(staleTemp),
+  };
+}
+
+test('Testdateien der App stimmen mit dem Ausgabeformat des Plugins überein', () => {
+  const built = buildFixtures();
+  for (const [name, content] of Object.entries(built)) {
+    const path = FIXTURE_DIR + name;
+    if (process.env.UPDATE_FIXTURES === '1') writeFileSync(path, content);
+    assert.ok(existsSync(path), `${name} fehlt (UPDATE_FIXTURES=1 node --test ovms-plugin/)`);
+    assert.equal(readFileSync(path, 'utf8'), content, `${name} weicht vom Plugin-Format ab`);
+  }
+  // Plugin-Format, auf das sich der Parser stützt.
+  assert.match(built['charge_overflow.csv'], /^L,\d+,\d+\nK,1,/);
+  const z = built['charge_staletemp.csv'].split('\n').find((l) => l[0] === 'Z').split(',');
+  assert.equal(z.length, 2 + 93 + 9);
+  assert.deepEqual(z.slice(2 + 93), Array(9).fill(''));
+  const zc = built['charge_complete.csv'].split('\n').find((l) => l[0] === 'Z').split(',');
+  assert.ok(zc.slice(2 + 93).every((x) => /^\d+$/.test(x)), 'Temperaturen ganzzahlig in 0,1 Grad');
+});
