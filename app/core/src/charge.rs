@@ -26,6 +26,10 @@ pub struct LocalFile {
     pub bytes: u64,
     /// Die lokale Kopie hat eine E-Zeile.
     pub closed: bool,
+    /// Die Kopie wurde geholt, als schon eine juengere Ladedatei gelistet war (oder sie hat
+    /// eine E-Zeile): die Datei wird nicht mehr beschrieben. Nur das erlaubt es, eine Kopie
+    /// ohne E-Zeile auf dem Modul zu loeschen.
+    pub final_copy: bool,
 }
 
 /// Was eine Holen-Sitzung auf der SD-Karte tut: `rm` (lokal gesichert, darf weg), `cat`
@@ -37,6 +41,15 @@ pub struct FetchPlan {
     pub more: bool,
 }
 
+/// Eine geholte Datei: Name, Text (genau wie vom Modul, auch ohne Zeilenende am Schluss)
+/// und ob sie endgueltig ist (E-Zeile, oder beim Holen war eine juengere Ladedatei gelistet).
+#[derive(serde::Serialize, Clone, Debug, PartialEq)]
+pub struct FetchedFile {
+    pub name: String,
+    pub text: String,
+    pub final_copy: bool,
+}
+
 /// Ergebnis einer Holen-Sitzung. `available` false: die Sitzung kam nicht zustande (`note`
 /// sagt warum). `fetched`: Dateiname und Inhalt; `failed`: Dateien, die nicht lesbar oder
 /// nicht loeschbar waren.
@@ -45,7 +58,7 @@ pub struct FetchReport {
     pub available: bool,
     pub listed: usize,
     pub removed: Vec<String>,
-    pub fetched: Vec<(String, String)>,
+    pub fetched: Vec<FetchedFile>,
     pub failed: Vec<String>,
     pub more: bool,
     pub note: Option<String>,
