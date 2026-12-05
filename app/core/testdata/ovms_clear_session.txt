@@ -1,0 +1,26 @@
+
+
+6b8[4f8] 3e00: ERROR: request failed with response error code 12 subFunctionNotSupported
+metrics list v.c.charging
+v.c.charging
+61a[483] 14ffffff: Response:
+-
+61a[483] 190208: Response:
+7b                                              | {               
+75a[4ab] 14ffffff: Response:
+-
+75a[4ab] 190208: Response:
+39                                              | 9               
+62d[62f] 14ffffff: Response:
+-
+62d[62f] 190208: Response:
+09                                              | .               
+7a2[7a3] 1092: Response:
+-
+7a2[7a3] 14ff00: Response:
+ff 00                                           | ..              
+7a2[7a3] 1081: Response:
+-
+7a2[7a3] 1802ff00: Response:
+00                                              | .               
+exit

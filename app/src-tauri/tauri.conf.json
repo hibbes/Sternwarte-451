@@ -1,0 +1,6 @@
+{
+  "productName": "Sternwarte 451ED",
+  "identifier": "de.sternwarte451.fehlerspeicher",
+  "build": { "frontendDist": "../build", "beforeBuildCommand": "npm run build" },
+  "app": { "windows": [{ "title": "Sternwarte 451ED", "width": 1600, "height": 1000 }] }
+}

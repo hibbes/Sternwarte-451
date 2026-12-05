@@ -1,0 +1,26 @@
+
+
+obdii can1 request device -t2000 61A 483 19040D28FBFF
+61a[483] 19040d28fbff: ERROR: request failed with response error code 12 subFunctionNotSupported
+obdii can1 request device -t2000 61A 483 19060D28FBFF
+61a[483] 19060d28fbff: Response:
+0d 28 fb 28 01 01 13 a3 13 a3 09 28 02 02 04 6b | .(.(.......(...k
+01 03 03 ff 70 4a 00 00 00 00 00 00 00 00 0f 4f | ....pJ.........O
+09 7c 0a 08 09 6d ff 03 03 04 6b 01 03 03 ff 6f | .|...m....k....o
+4a 00 00 00 00 00 00 00 00 0f 4e 09 86 0a 00 09 | J.........N.....
+63 ff 00 01 1f 01 80 00 00 00 00 01 86 3b b9 d4 | c............;..
+b9 27 54 26 19 10 33 00 00 c0                   | .'T&..3...      
+obdii can1 request device -t2000 75A 4AB 1904C10000FF
+75a[4ab] 1904c10000ff: ERROR: request failed with response error code 12 subFunctionNotSupported
+obdii can1 request device -t2000 75A 4AB 1906C10000FF
+75a[4ab] 1906c10000ff: Response:
+c1 00 00 28 01 00 13 a7 13 a7 01 09             | ...(........    
+obdii can1 request device -t2000 62D 62F 19049F6716FF
+62d[62f] 19049f6716ff: ERROR: request failed with response error code 12 subFunctionNotSupported
+obdii can1 request device -t2000 62D 62F 19069F6716FF
+62d[62f] 19069f6716ff: Response:
+9f 67 16 08 01 ff ff ff ff                      | .g.......       
+obdii can1 request device -t2000 61A 483 190302
+61a[483] 190302: ERROR: request failed with response error code 12 subFunctionNotSupported
+exit
+logout

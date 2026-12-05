@@ -1,0 +1,84 @@
+
+
+metrics list v.e.on
+v.e.on                                   yes
+obdii can1 request device -t2000 7E7 7EF 1902FF
+7e7[7ef] 1902ff: Response:
+79 1d 78 00 40 14 f3 00 40 1a 21 73 40 1a 21 71 | y.x.@...@.!s@.!q
+40 16 f0 94 40 14 f2 fa 40 0c 46 00 50 18 0d 1d | @...@...@.F.P...
+50 18 05 1d 50 18 0d 13 50 18 0d 02 50 18 05 4b | P...P...P...P..K
+50 18 05 84 50 18 0d 62 50 18 0d 1c 50 18 0d 64 | P...P..bP...P..d
+50 18 05 1c 50 18 0d 29 50 18 0d 2a 50 18 0e fa | P...P..)P..*P...
+40 18 0e fb 40                                  | @...@           
+obdii can1 request device -t2000 7E5 7ED 1902FF
+7e5[7ed] 1902ff: Response:
+ff 06 45 00 50 06 46 00 50 06 47 00 50 04 80 11 | ..E.P.F.P.G.P...
+40 00 73 12 40 00 72 11 40 00 71 08 40 21 22 00 | @.s.@.r.@.q.@!".
+40 21 27 00 40 06 0d 01 50 21 85 00 50 21 84 00 | @!'.@...P!..P!..
+50 21 82 00 50 01 18 00 40 01 17 00 40 01 16 00 | P!..P...@...@...
+40 c1 12 00 40 61 2b 2a 50 61 2b 7a 50 61 2b 84 | @...@a+*Pa+zPa+.
+50 61 2b 9a 50 61 2b 00 50 61 2b 09 50 61 2b 92 | Pa+.Pa+.Pa+.Pa+.
+50 61 2b 73 50 61 2b 97 50 61 2b 64 50 61 2b 17 | Pa+sPa+.Pa+dPa+.
+50 61 2b 1c 50 61 2b 12 50 61 2b 11 50 61 2b 16 | Pa+.Pa+.Pa+.Pa+.
+50 61 2b 04 50 61 2b 96 50 d0 53 88 40 c0 73 88 | Pa+.Pa+.P.S.@.s.
+40 06 0c 81 50 c0 01 87 40 d4 22 00 40 05 64 00 | @...P...@.".@.d.
+40 05 25 00 40 06 0c 61 50 05 79 00 40 c1 70 87 | @.%.@..aP.y.@.p.
+40 c0 64 87 40 c2 98 87 50 c5 93 08 40 c5 93 87 | @.d.@...P...@...
+40 61 2b 71 50 06 44 00 40 c1 64 87 40 d1 c1 87 | @a+qP.D.@.d.@...
+40 c1 10 04 40 c1 10 06 40 c1 10 08 40 c1 10 73 | @...@...@...@..s
+40 d4 56 41 40 13 a6 73 50 05 64 01 40 05 89 01 | @.VA@..sP.d.@...
+40 0a 7e 52 40 0a 7e 4b 40 16 f3 94 50 16 f3 67 | @.~R@.~K@...P..g
+50 61 2b 52 50 56 2c 00 40 05 75 16 40 c1 03 86 | Pa+RPV,.@.u.@...
+40 c1 03 87 40 25 8c 00 50 25 8d 00 50 25 8b 14 | @...@%..P%..P%..
+50 06 2f 00 50 14 01 00 40 14 00 00 40 06 8b 00 | P./.P...@...@...
+40 0e 12 12 50 05 34 11 40                      | @...P.4.@       
+obdii can1 request device -t2000 7E6 7EE 1902FF
+7e6[7ee] 1902ff: Response:
+ff                                              | .               
+obdii can1 request device -t2000 61A 483 1902FF
+61a[483] 1902ff: Response:
+7b 0d 20 49 50 0d 28 fb 28 0d 39 00 50 0d 3c 00 | {. IP.(.(.9.P.<.
+50 0d 3d fa 50 0d 3d fb 50 0d 3e fa 50 0d 3e fb | P.=.P.=.P.>.P.>.
+50 0d 4c 64 50 0d 4c fa 50 0d 4c fb 50 0d 4c fc | P.LdP.L.P.L.P.L.
+50 0d 4d fa 50 0d 4d fb 50 0d 4d fc 50 0d 52 00 | P.M.P.M.P.M.P.R.
+50 0d 55 00 50 0d 84 fa 50 0d 84 fb 50 0d 84 fc | P.U.P...P...P...
+50 0d 9d 00 50 0e 2e fa 50 0e 2e fb 50 0e 2e fc | P...P...P...P...
+50 0e 2e fd 50 16 14 00 50 1c 55 ec 50 1c 55 ed | P...P...P.U.P.U.
+50 1c 55 ee 50 1c 55 ef 50 1c 55 fa 50 1c 55 fb | P.U.P.U.P.U.P.U.
+50 1c 55 fc 50 1c 55 fd 50 1c 55 fe 50 1c 55 ff | P.U.P.U.P.U.P.U.
+50 1c 56 ec 50 1c 56 ee 50 1c 56 ef 50 1c 56 fa | P.V.P.V.P.V.P.V.
+50 1c 56 fc 50 1c 56 fe 50 1d 0b 00 50 1d 0b fa | P.V.P.V.P...P...
+50 c0 01 00 50                                  | P...P           
+obdii can1 request device -t2000 75A 4AB 1902FF
+75a[4ab] 1902ff: Response:
+39 13 b4 00 10 95 9f 00 10 95 a1 00 10 c1 00 00 | 9...............
+28 c1 9b 00 10                                  | (....           
+obdii can1 request device -t2000 62D 62F 1902FF
+62d[62f] 1902ff: Response:
+09 9f 67 16 08                                  | ..g..           
+obdii can1 request device -t1500 782 783 1081
+782[783] 1081: Response:
+-
+obdii can1 request device -t2000 782 783 1802FF00
+782[783] 1802ff00: Response:
+00                                              | .               
+obdii can1 request device -t1500 788 789 1081
+788[789] 1081: Response:
+-
+obdii can1 request device -t2000 788 789 1802FF00
+788[789] 1802ff00: Response:
+00                                              | .               
+obdii can1 request device -t1500 7A2 7A3 1081
+7a2[7a3] 1081: Response:
+-
+obdii can1 request device -t2000 7A2 7A3 1802FF00
+7a2[7a3] 1802ff00: Response:
+02 90 88 20 90 84 20                            | ... ..          
+obdii can1 request device -t1500 6B8 4F8 1081
+6b8[4f8] 1081: Response:
+-
+obdii can1 request device -t2000 6B8 4F8 1802FF00
+6b8[4f8] 1802ff00: Response:
+00                                              | .               
+exit
+logout

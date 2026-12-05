@@ -1,0 +1,194 @@
+VERSION "smart451 ED3 - v0.2: v0.1-Basis + reverse-engineerte Fahr-Signale (0x208/0x210/0x212/0x230/0x270/0x300/0x328)"
+
+NS_ :
+
+BS_:
+
+BU_ Vehicle Tester
+
+BO_ 767 TPMS: 8 Vehicle
+ SG_ TP_FL : 31|8@0+ (2.5,0) [0|637] "kPa" Tester
+ SG_ TP_FR : 39|8@0+ (2.5,0) [0|637] "kPa" Tester
+ SG_ TP_RL : 47|8@0+ (2.5,0) [0|637] "kPa" Tester
+ SG_ TP_RR : 55|8@0+ (2.5,0) [0|637] "kPa" Tester
+
+BO_ 1304 Charge_SOC: 8 Vehicle
+ SG_ SOC_disp : 63|8@0+ (0.5,0) [0|100] "%" Tester
+ SG_ Charge_climit : 15|8@0+ (0.5,0) [0|127] "A" Tester
+ SG_ Drivemode_raw : 23|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 725 RealSOC: 8 Vehicle
+ SG_ RealSOC : 33|10@0+ (0.1,0) [0|102.3] "%" Tester
+
+BO_ 1288 HV_Current: 8 Vehicle
+ SG_ HV_current : 21|14@0+ (0.1,-819.2) [-819|800] "A" Tester
+ SG_ Charging : 22|1@0+ (1,0) [0|1] "" Tester
+
+BO_ 1096 HV_Voltage: 8 Vehicle
+ SG_ HV_voltage : 55|16@0+ (0.1,0) [0|500] "V" Tester
+
+BO_ 981 LV_Voltage: 8 Vehicle
+ SG_ LV_12V : 31|8@0+ (0.1,0) [0|25.5] "V" Tester
+
+BO_ 1042 Odometer: 8 Vehicle
+ SG_ Odometer : 23|24@0+ (1,0) [0|16777215] "km" Tester
+
+BO_ 1298 Time_Departure: 8 Vehicle
+ SG_ Time_hour : 7|8@0+ (1,0) [0|23] "h" Tester
+ SG_ Time_min : 15|8@0+ (1,0) [0|59] "min" Tester
+ SG_ Dep_hour : 23|8@0+ (1,0) [0|23] "h" Tester
+ SG_ Dep_min_raw : 31|8@0+ (1,0) [0|255] "min" Tester
+ SG_ Dep_AC : 30|1@0+ (1,0) [0|1] "" Tester
+
+BO_ 1059 Ignition_Doors: 8 Vehicle
+ SG_ Ignition : 0|1@0+ (1,0) [0|1] "" Tester
+ SG_ Door_FL : 16|1@0+ (1,0) [0|1] "" Tester
+ SG_ Door_FR : 17|1@0+ (1,0) [0|1] "" Tester
+ SG_ Trunk : 18|1@0+ (1,0) [0|1] "" Tester
+ SG_ Headlights : 25|1@0+ (1,0) [0|1] "" Tester
+
+BO_ 512 Brake_Speed: 8 Vehicle
+ SG_ Handbrake : 7|8@0+ (1,0) [0|255] "" Tester
+ SG_ Speed : 23|16@0+ (0.055556,0) [0|250] "km/h" Tester
+
+BO_ 792 Range_Throttle: 8 Vehicle
+ SG_ Range_est : 63|8@0+ (1,0) [0|255] "km" Tester
+ SG_ Throttle : 47|8@0+ (1,0) [0|255] "%" Tester
+
+BO_ 1091 AC_Fan: 8 Vehicle
+ SG_ AC_fan_raw : 23|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 1106 Cooling: 8 Vehicle
+ SG_ Cooling : 7|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 1010 Eco: 8 Vehicle
+ SG_ Eco_accel : 7|7@0+ (1,0) [0|100] "%" Tester
+ SG_ Eco_const : 15|7@0+ (1,0) [0|100] "%" Tester
+ SG_ Eco_coast : 23|7@0+ (1,0) [0|100] "%" Tester
+ SG_ Eco_score : 31|7@0+ (1,0) [0|100] "%" Tester
+
+BO_ 1048 Gear: 8 Vehicle
+ SG_ Gear_raw : 39|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 1032 Temp_Outdoor: 8 Vehicle
+ SG_ Temp_out : 39|8@0+ (0.55556,-45.56) [-45|96] "degC" Tester
+
+BO_ 974 Energy: 8 Vehicle
+ SG_ Energy_start : 7|16@0+ (0.01,0) [0|655] "kWh" Tester
+ SG_ Energy_reset : 23|16@0+ (0.01,0) [0|655] "kWh" Tester
+
+BO_ 1284 Trip: 8 Vehicle
+ SG_ Trip_start : 15|16@0+ (0.1,0) [0|6553] "km" Tester
+ SG_ Trip_reset : 39|16@0+ (0.1,0) [0|6553] "km" Tester
+
+BO_ 983 HV_Status: 8 Vehicle
+ SG_ HV_active : 7|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 786 Powerflow: 8 Vehicle
+ SG_ Powerflow : 7|16@0+ (0.2,-400) [-400|400] "%" Tester
+
+BO_ 808 Frame_328: 8 Vehicle
+ SG_ VehicleSpeed_328 : 7|16@0+ (0.066027,0.054) [0|250] "km/h" Tester
+ SG_ WheelDist_A_328 : 55|8@0+ (1,0) [0|255] "" Tester
+ SG_ WheelDist_B_328 : 63|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 530 Frame_212: 8 Vehicle
+ SG_ Speed_212 : 23|16@0+ (0.011561,-1.873) [0|250] "km/h" Tester
+ SG_ PowerFlow_212 : 39|16@0+ (0.184308,-1878) [-400|400] "" Tester
+ SG_ AliveCounter_212 : 55|4@0+ (1,0) [0|15] "" Tester
+ SG_ Checksum_212 : 63|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 520 Frame_208: 8 Vehicle
+ SG_ WheelSpeed_A_208 : 39|16@0+ (0.05511,0.09) [0|250] "km/h" Tester
+ SG_ WheelSpeed_B_208 : 55|16@0+ (0.05514,0.116) [0|250] "km/h" Tester
+ SG_ Brake_hold_208 : 31|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 624 Frame_270: 8 Vehicle
+ SG_ WheelPulse_A_270 : 7|8@0+ (1,0) [0|255] "" Tester
+ SG_ WheelPulse_B_270 : 15|8@0+ (1,0) [0|255] "" Tester
+ SG_ PowerFlow_270 : 39|8@0+ (-0.519,72.75) [-60|73] "" Tester
+ SG_ StandstillFlag_270 : 49|1@0+ (1,0) [0|1] "" Tester
+
+BO_ 528 Frame_210: 8 Vehicle
+ SG_ TractionPower_210 : 23|8@0+ (0.3456,-9.16) [-9|77] "" Tester
+ SG_ DrivetrainEngaged_210 : 30|1@0+ (1,0) [0|1] "" Tester
+ SG_ MaxPowerEvent_210 : 34|1@0+ (1,0) [0|1] "" Tester
+
+BO_ 560 Frame_230: 3 Vehicle
+ SG_ DriveGearState_230 : 3|4@0+ (1,0) [0|15] "" Tester
+ SG_ LowSpeedFlag_230 : 4|1@0+ (1,0) [0|1] "" Tester
+ SG_ MessageCounter_230 : 15|4@0+ (1,0) [0|15] "" Tester
+ SG_ Checksum_CRC8_230 : 23|8@0+ (1,0) [0|255] "" Tester
+
+BO_ 768 Frame_300: 8 Vehicle
+ SG_ StandstillEnum_300 : 14|7@0+ (1,0) [0|127] "" Tester
+ SG_ AliveToggle_300 : 15|1@0+ (1,0) [0|1] "" Tester
+ SG_ MsgCounter_300 : 55|4@0+ (1,0) [0|15] "" Tester
+ SG_ CoarseSOC_300 : 63|8@0+ (0.53,-7.6) [0|100] "%" Tester
+
+CM_ SG_ 767 TP_FL "Reifendruck vorn links (0xFF=ungueltig)";
+CM_ SG_ 767 TP_FR "vorn rechts";
+CM_ SG_ 767 TP_RL "hinten links";
+CM_ SG_ 767 TP_RR "hinten rechts";
+CM_ SG_ 1304 SOC_disp "angezeigter SOC";
+CM_ SG_ 1304 Charge_climit "max. Ladestrom Saeule";
+CM_ SG_ 1304 Drivemode_raw "0x20=D- 0x40=D 0x60=D+ 0x80=Ds";
+CM_ SG_ 725 RealSOC "VERIFY 10bit (d4&0x03)<<8|d5";
+CM_ SG_ 1288 HV_current "VERIFY 14bit (d2&0x3F,d3)-0x2000";
+CM_ SG_ 1288 Charging "Laden ja/nein";
+CM_ SG_ 1096 HV_voltage "HV-Spannung";
+CM_ SG_ 981 LV_12V "12V-Bordspannung";
+CM_ SG_ 1042 Odometer "Kilometerstand (OVMS nutzt *65535-Quirk)";
+CM_ SG_ 1298 Time_hour "Systemzeit Stunde";
+CM_ SG_ 1298 Time_min "Systemzeit Minute";
+CM_ SG_ 1298 Dep_hour "Abfahrtszeit Stunde";
+CM_ SG_ 1298 Dep_min_raw "Abfahrt Minute (+0x40=A/C an)";
+CM_ SG_ 1298 Dep_AC "A/C-Bit der Abfahrtszeit";
+CM_ SG_ 1059 Ignition "Zuendung an";
+CM_ SG_ 1059 Door_FL "Tuer FL offen";
+CM_ SG_ 1059 Door_FR "Tuer FR offen";
+CM_ SG_ 1059 Trunk "Heck offen";
+CM_ SG_ 1059 Headlights "Licht";
+CM_ SG_ 512 Handbrake "Handbremse";
+CM_ SG_ 512 Speed "Geschwindigkeit (/18)";
+CM_ SG_ 792 Range_est "Restreichweite";
+CM_ SG_ 792 Throttle "Fahrpedal";
+CM_ SG_ 1091 AC_fan_raw "Klima/Geblaese";
+CM_ SG_ 1106 Cooling "Kuehlen aktiv";
+CM_ SG_ 1010 Eco_accel "Eco Beschleunigung (d0>>1)";
+CM_ SG_ 1010 Eco_const "Eco gleichmaessig";
+CM_ SG_ 1010 Eco_coast "Eco segeln";
+CM_ SG_ 1010 Eco_score "Eco Gesamt (Mittel)";
+CM_ SG_ 1048 Gear_raw "0xDD=P 0xBB=R 0x00=N 0x11=D";
+CM_ SG_ 1032 Temp_out "Aussentemperatur ((d4-82)/1.8)";
+CM_ SG_ 974 Energy_start "Verbrauch seit Start";
+CM_ SG_ 974 Energy_reset "Verbrauch seit Reset";
+CM_ SG_ 1284 Trip_start "Strecke seit Start";
+CM_ SG_ 1284 Trip_reset "Strecke seit Reset";
+CM_ SG_ 983 HV_active "HV aktiv";
+CM_ SG_ 786 Powerflow "Leistungsfluss ((d0d1-2000)*0.2)";
+CM_ SG_ 808 VehicleSpeed_328 "v0.2 HIGH Geschwindigkeit r=0.9996 MAE0.29 (selbst verifiziert)";
+CM_ SG_ 808 WheelDist_A_328 "v0.2 HIGH Wegzaehler mod256 Rad A, r=0.998 vs Strecke";
+CM_ SG_ 808 WheelDist_B_328 "v0.2 HIGH Wegzaehler mod256 Rad B";
+CM_ SG_ 530 Speed_212 "v0.2 HIGH r=0.9964 MAE1.3 (offset~0, lstsq-Artefakt)";
+CM_ SG_ 530 PowerFlow_212 "v0.2 MED r=0.958 Leistungsfluss, Nullpunkt raw~10192";
+CM_ SG_ 530 AliveCounter_212 "v0.2 HIGH 4bit Rolling-Counter (~24 Hz)";
+CM_ SG_ 530 Checksum_212 "v0.2 MED Pruefbyte/CRC, Polynom offen";
+CM_ SG_ 520 WheelSpeed_A_208 "v0.2 HIGH Raddrehzahl r=0.915 MAE0.5, 0x3FFF=ungueltig";
+CM_ SG_ 520 WheelSpeed_B_208 "v0.2 HIGH Partnerrad, 0x3FFF=ungueltig";
+CM_ SG_ 520 Brake_hold_208 "v0.2 LOW Bremsdruck/Haltekraft-Kandidat";
+CM_ SG_ 624 WheelPulse_A_270 "v0.2 HIGH Wegpuls mod256 (~21374/km), r=1.0 unwrapped";
+CM_ SG_ 624 WheelPulse_B_270 "v0.2 HIGH Wegpuls Partnerrad (~21384/km)";
+CM_ SG_ 624 PowerFlow_270 "v0.2 HIGH r=-0.92 vs Powerflow (140=Nullpunkt)";
+CM_ SG_ 624 StandstillFlag_270 "v0.2 MED b6 Bit1 Stillstand; b6 Bit0=Alive";
+CM_ SG_ 528 TractionPower_210 "v0.2 HIGH unsigned Traktionsleistung r=0.81 vs Powerflow, 0xF9=Deckel, Einheit offen";
+CM_ SG_ 528 DrivetrainEngaged_210 "v0.2 MED b3 Bit6 Antrieb eingelegt/nicht Park; Bit0=Message-Valid";
+CM_ SG_ 528 MaxPowerEvent_210 "v0.2 LOW b4 Bit2 Volllast-/Kickdown-Event (7 Frames)";
+CM_ SG_ 560 DriveGearState_230 "v0.2 HIGH b0 LowNibble Gang/Fahrzustand-Enum r=0.95 vs Gear_raw";
+CM_ SG_ 560 LowSpeedFlag_230 "v0.2 MED b0 Bit4 Kriech-/LowSpeed-Flag";
+CM_ SG_ 560 MessageCounter_230 "v0.2 HIGH 4bit Rolling-Counter (~20 Hz), LowNibble reserviert";
+CM_ SG_ 560 Checksum_CRC8_230 "v0.2 HIGH CRC-8/SAE-J1850 Poly0x1D ueber b0,b1, 100% Treffer";
+CM_ SG_ 768 StandstillEnum_300 "v0.2 MED b1 Bit0-6 Fahrzustand-Enum {8=fahrend,13=Stillstand}";
+CM_ SG_ 768 AliveToggle_300 "v0.2 HIGH b1 Bit7 Alive, gespiegelt in b4 Bit7 (r=1.0)";
+CM_ SG_ 768 MsgCounter_300 "v0.2 MED 4bit Rolling-Counter";
+CM_ SG_ 768 CoarseSOC_300 "v0.2 LOW grober SOC-Kandidat (global instabil, evtl. Batterietemp)";

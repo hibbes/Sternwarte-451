@@ -1,0 +1,17 @@
+Welcome to the Open Vehicle Monitoring System (OVMS) - SSH Console
+Firmware: 3.3.006-172-g362f87425/ota_1/main
+Hardware: OVMS WIFI BLE BT cores=2 rev=ESP32/3; MODEM SIM7600
+
+OVMS# metrics list v.b.soc
+v.b.soc                                  100%
+OVMS# metrics list xse.v.b.real.soc
+xse.v.b.real.soc                         98.3%
+OVMS# metrics list v.b.soh
+v.b.soh                                  95.1175%
+OVMS# metrics list v.p.odometer
+v.p.odometer                             12345km
+OVMS# metrics list v.e.on
+v.e.on                                   no
+OVMS# metrics list v.c.charging
+v.c.charging                             no
+OVMS# 

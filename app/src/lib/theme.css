@@ -1,0 +1,28 @@
+:root {
+  --bg: #f6f8fb; --card: #ffffff; --text: #1b2a4a; --muted: #66738c;
+  --accent: #16b5a6; --code: #4b3bbd; --ok: #2fb344; --warn: #c47f00; --danger: #e5484d;
+  --border: #e8ecf3; --shadow: 0 2px 8px #1b2a4a0d;
+  /* Akzent je Rolle getrennt (hell derselbe Wert): --accent ist Schrift und Rahmen,
+     --accent-area Fläche mit weißer Schrift darauf (Logo, Hauptknöpfe). */
+  --accent-area: #16b5a6;
+  --radius: 12px; --font: system-ui, sans-serif; --mono: "DejaVu Sans Mono", monospace;
+  /* smart-Zeichnung (SmartCar.svelte: Ladeanzeige, Vorschau in den Einstellungen), je Token
+     genau eine Rolle: ein Bauteil des Autos. Zeichnet SmartCar ein Bauteil als Fläche und
+     als Strich, hat es an beiden Stellen dieselbe Farbe wie am echten Auto; ein anderes
+     Farbschema änderte beides gemeinsam. Keines dieser Tokens ist Schriftfarbe. Karosserie,
+     Tridion und Dach setzt SmartCar nach dem eigenen Auto (vehicle.ts); hier steht die
+     Voreinstellung, Mareks Auto. */
+  --car-body: #16171a;     /* Karosserie (Fläche) */
+  --car-tridion: #b9bec5;  /* Sicherheitszelle (Tridion): Fläche, Dachrahmen und Zierlinie als Strich */
+  --car-roof: #2e2f33;     /* Stoffverdeck (Cabrio) oder Glasdach (Coupé): Fläche, Dachkante als Strich */
+  --car-glass: #bfe3f2;    /* Seitenscheibe (Fläche) */
+  --car-tyre: #1d1d1f;     /* schwarze Teile: Reifen, Radbolzen, Spiegel und Scheibenecke als Fläche,
+                              Dichtung unter der Scheibe und Strebe als Strich */
+  --car-rim: #c9ced6;      /* Felgen (Fläche) */
+  --car-lamp: #d9dde3;     /* Scheinwerfer (Fläche) */
+  --car-tail: #c0392b;     /* Rückleuchten (Fläche) */
+  --road: #9aa6ba;         /* Fahrbahn (Fläche) */
+  --road-mark: #ffffff;    /* Fahrbahnmarkierung (Strich) */
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }

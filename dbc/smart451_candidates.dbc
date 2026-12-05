@@ -1,0 +1,16 @@
+VERSION "smart451 KANDIDATEN (nach Dump-Abgleich 12.08.2026: nur noch 0x0C2 Lenkung offen)"
+
+NS_ :
+
+BS_:
+
+BU_ Vehicle Tester
+
+BO_ 194 cand_Steering: 8 Vehicle
+ SG_ cand_steer_a : 23|8@0+ (1,0) [0|255] "" Tester
+ SG_ cand_steer_b : 31|8@0+ (1,0) [0|255] "" Tester
+ SG_ cand_steer_c : 39|8@0+ (1,0) [0|255] "" Tester
+
+CM_ SG_ 194 cand_steer_a "Lenkwinkel A (im Dump vorhanden 124k Frames, noch zu dekodieren)";
+CM_ SG_ 194 cand_steer_b "B";
+CM_ SG_ 194 cand_steer_c "C";

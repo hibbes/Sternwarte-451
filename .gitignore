@@ -1,0 +1,27 @@
+# NIEMALS committen: enthalten VIN und ggf. OVMS-Server-Daten
+*.crtd
+*.jsonl
+*.log
+*.dat
+*.pcap
+logs/
+dumps/
+# Skripte mit Zugangsdaten
+ovms-poll.sh
+*inventar*.md
+*secret*
+.env*
+snapshot*
+re-*aktiv*.txt
+
+# SDD/Brainstorm-Arbeitsstand (nicht committen)
+.superpowers/
+
+# Interne Arbeitspapiere (Haftungsabwaegung, Recherche), nie veroeffentlichen
+docs/haftung/
+docs/steuergeraete/
+
+# Eigenes Foto als Vorlage der smart-Zeichnung und die Ueberlagerung zur Kontrolle:
+# Hausnummer und GPS im Bild, nie ins Repo.
+app/design/foto-*
+app/design/smart451-ueberlagert.svg

@@ -1,0 +1,20 @@
+6b8[4f8] 3e00: ERROR: request failed with response error code 12 subFunctionNotSupported
+7a0[7a1] 3e00: ERROR: request failed with response error code 12 subFunctionNotSupported
+7a0[7a1] 1081: Response:
+7a0[7a1] 190208: ERROR: request failed with response error code 80
+7a0[7a1] 1802ff00: Response:
+01 97 20 20                                     | ..              
+784[785] 3e00: ERROR: request failed with response error code 12 subFunctionNotSupported
+784[785] 1081: Response:
+784[785] 190208: ERROR: request failed with response error code 11 serviceNotSupported
+784[785] 1802ff00: Response:
+00                                              | .               
+796[797] 3e00: ERROR: request failed with response error code 12 subFunctionNotSupported
+796[797] 1081: Response:
+796[797] 190208: ERROR: request failed with response error code 11 serviceNotSupported
+796[797] 1802ff00: Response:
+02 55 02 30 55 11 30                            | .U.0U.0         
+769[601] 3e00: ERROR: timeout waiting for poller/response
+769[601] 1081: ERROR: timeout waiting for poller/response
+769[601] 190208: ERROR: timeout waiting for poller/response
+769[601] 1802ff00: ERROR: timeout waiting for poller/response

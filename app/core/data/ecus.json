@@ -1,0 +1,16 @@
+[
+  { "name": "Batterie (BMS)",     "icon": "battery",  "tx": "0x7E7", "rx": "0x7EF", "note": "Hochvolt-Batterie",     "protocol": "uds", "safety": true },
+  { "name": "Antrieb (CEPC)",     "icon": "gear",     "tx": "0x7E5", "rx": "0x7ED", "note": "Antriebssteuerung",     "protocol": "uds" },
+  { "name": "Drive Inverter",     "icon": "gear",     "tx": "0x7E6", "rx": "0x7EE", "note": "Leistungselektronik",   "protocol": "uds" },
+  { "name": "Ladegerät (NLG6)",   "icon": "plug",     "tx": "0x61A", "rx": "0x483", "note": "Onboard-Lader",         "protocol": "uds" },
+  { "name": "Telematik (KOM)",    "icon": "radio",    "tx": "0x75A", "rx": "0x4AB", "note": "Kommunikationsmodul",   "protocol": "uds" },
+  { "name": "Kombiinstrument",    "icon": "gauge",    "tx": "0x782", "rx": "0x783", "note": "Anzeigeinstrument",     "protocol": "kwp", "key": "ki" },
+  { "name": "Schalthebel",        "icon": "shift",    "tx": "0x788", "rx": "0x789", "note": "Waehlhebel",            "protocol": "kwp" },
+  { "name": "Klimaregelung",      "icon": "climate",  "tx": "0x7A2", "rx": "0x7A3", "note": "Klimasteuerung",        "protocol": "kwp" },
+  { "name": "Crash-Hochvoltabschaltung (CSHV)", "icon": "hv", "tx": "0x62D", "rx": "0x62F", "note": "Hochvolt-Crashsensor", "protocol": "uds", "safety": true },
+  { "name": "Reifendruckkontrolle (RDKS)", "icon": "tyre", "tx": "0x6B8", "rx": "0x4F8", "note": "Reifendruck-Steuergerät", "protocol": "kwp", "key": "rdks", "hint": "Antwortet nur bei eingeschalteter Zündung." },
+  { "name": "Signalerfassungs- und Ansteuermodul (SAM)", "icon": "body", "tx": "0x7A0", "rx": "0x7A1", "note": "Karosserieelektronik", "protocol": "kwp", "key": "sam", "hint": "Antwortet nur bei eingeschalteter Zündung." },
+  { "name": "ESP / ABS", "icon": "brake", "tx": "0x784", "rx": "0x785", "note": "Brems- und Fahrdynamikregelung", "protocol": "kwp", "key": "esp", "hint": "Antwortet nur bei eingeschalteter Zündung.", "safety": true },
+  { "name": "Elektrische Lenkung (EPS)", "icon": "steering", "tx": "0x796", "rx": "0x797", "note": "Servolenkung", "protocol": "kwp", "key": "eps", "hint": "Antwortet nur bei eingeschalteter Zündung.", "safety": true },
+  { "name": "Airbag / Rückhaltesysteme (sehr wahrscheinlich)", "icon": "airbag", "tx": "0x7A4", "rx": "0x7A5", "note": "Rückhaltesysteme, nur lesend", "protocol": "kwp", "key": "airbag", "hint": "Antwortet nur bei eingeschalteter Zündung.", "read_only": true }
+]

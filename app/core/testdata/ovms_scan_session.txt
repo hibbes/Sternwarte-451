@@ -1,0 +1,64 @@
+
+Welcome to the Open Vehicle Monitoring System (OVMS) - SSH Console
+Firmware: 3.3.006-172-g362f87425/ota_1/main
+Hardware: OVMS WIFI BLE BT cores=2 rev=ESP32/3; MODEM SIM7600
+
+OVMS# re stop
+OVMS# re start 1
+OVMS# obdii can1 request device -t1000 7A0 7A1 1081
+7a0[7a1] 1081: Response:
+-
+OVMS# obdii can1 request device -t1000 769 601 3E00
+769[601] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 769 601 1081
+769[601] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 7F5 7F6 3E00
+7f5[7f6] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 7F5 7F6 1081
+7f5[7f6] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 780 781 3E00
+780[781] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 780 781 1081
+780[781] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 786 787 3E00
+786[787] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 786 787 1081
+786[787] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 78A 78B 3E00
+78a[78b] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 78A 78B 1081
+78a[78b] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 78C 78D 3E00
+78c[78d] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 78C 78D 1081
+78c[78d] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 78E 78F 3E00
+78e[78f] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 78E 78F 1081
+78e[78f] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 790 791 3E00
+790[791] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 790 791 1081
+790[791] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 792 793 3E00
+792[793] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 792 793 1081
+792[793] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 794 795 3E00
+794[795] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 794 795 1081
+794[795] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 798 799 3E00
+798[799] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 798 799 1081
+798[799] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 79A 79B 3E00
+79a[79b] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 79A 79B 1081
+79a[79b] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 79C 79D 3E00
+79c[79d] 3e00: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 79C 79D 1081
+79c[79d] 1081: ERROR: timeout waiting for poller/response
+OVMS# obdii can1 request device -t1000 1C 7FF 3E00
+1c[7ff] 3e00: ERROR: timeout waiting for poller/response
