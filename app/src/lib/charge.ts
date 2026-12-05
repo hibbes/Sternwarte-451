@@ -163,7 +163,7 @@ export function cleanupText(fetched: FetchedFile[], removed: string[]): string {
   return removed.length > 0 ? `${got}, ${removed.length} auf dem OVMS aufgeräumt.` : `${got}.`;
 }
 
-export interface Line { tone: 'ok' | 'bad' | 'muted'; text: string }
+export interface Line { tone: 'ok' | 'bad' | 'warn' | 'muted'; text: string }
 
 /** Zeilen zum Ergebnis des Holens. Ohne Antwort vom OVMS steht nie eine Erfolgsmeldung da; die
  *  Notiz des Backends steht unverändert. */
@@ -172,9 +172,21 @@ export function fetchLines(f: FetchReport): Line[] {
     return [{ tone: 'bad', text: f.note ?? 'Das OVMS hat nicht geantwortet. Es kam nichts an.' }];
   }
   const out: Line[] = [];
-  out.push(f.listed === 0 && f.fetched.length === 0
-    ? { tone: 'muted', text: 'Auf dem OVMS lagen keine Ladedateien.' }
-    : { tone: 'ok', text: cleanupText(f.fetched, f.removed) });
+  // Passt eine lokale Kopie nicht zur Liste, gibt es keine grüne Entwarnung ohne Neues.
+  const mismatch = f.mismatch ?? [];
+  if (!(mismatch.length > 0 && f.fetched.length === 0 && f.removed.length === 0)) {
+    out.push(f.listed === 0 && f.fetched.length === 0
+      ? { tone: 'muted', text: 'Auf dem OVMS lagen keine Ladedateien.' }
+      : { tone: 'ok', text: cleanupText(f.fetched, f.removed) });
+  }
+  if (mismatch.length > 0) {
+    const n = mismatch.length;
+    out.push({
+      tone: 'warn',
+      text: `${n} ${n === 1 ? 'Ladedatei passt' : 'Ladedateien passen'} nicht zur Größe auf dem OVMS und ` +
+        `${n === 1 ? 'wurde' : 'wurden'} nicht aufgeräumt: ${mismatch.join(', ')}.`,
+    });
+  }
   if (f.failed.length) {
     out.push({ tone: 'bad', text: `Nicht lesbar oder nicht aufgeräumt: ${f.failed.join(', ')}.` });
   }

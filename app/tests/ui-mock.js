@@ -242,7 +242,7 @@
   const chargeShown = {
     fetch: { available: true, listed: 3, removed: ['20261203-0900.csv', '20261203-1800.csv'],
       fetched: [{ name: '20261205-1240.csv', text: '', final_copy: true }, { name: '20261204-1040.csv', text: '', final_copy: false }, { name: '20261203-0900.csv', text: '', final_copy: true }],
-      failed: [], more: false, note: null },
+      failed: [], mismatch: [], more: false, note: null },
     sessions: [chargeSession(), chargeSessionB],
     trend: [{ start: 1796088000, soc: 80, dev_mv: [0, -4, -9, 2, -20, 1] }, { start: 1796474400, soc: 80, dev_mv: [1, -6, -12, 2, -30, 0] }],
     problems: ['20261203-0900.csv: Zeile 12 verworfen (falsche Feldanzahl)'],
@@ -332,7 +332,7 @@
     },
     // Keine Antwort vom OVMS beim Holen: nie eine Erfolgsmeldung.
     chargeNoAnswer: {
-      h: { charge_fetch: () => later(100, () => ({ ...emptyCharge, fetch: { available: false, listed: 0, removed: [], fetched: [], failed: [], more: false, note: 'Keine Antwort vom OVMS.' } })) },
+      h: { charge_fetch: () => later(100, () => ({ ...emptyCharge, fetch: { available: false, listed: 0, removed: [], fetched: [], failed: [], mismatch: [], more: false, note: 'Keine Antwort vom OVMS.' } })) },
       steps: [[500, 'Ladevorgänge'], [1200, 'snap']],
     },
     cellsFail: { h: { cell_values: fail(200) }, steps: [[500, 'HV-Akku'], [3000, 'snap']] },

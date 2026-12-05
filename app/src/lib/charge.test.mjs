@@ -110,7 +110,7 @@ test('Aufraeum-Meldung', () => {
   assert.equal(cleanupText([], ['a']), 'Keine neuen Ladevorgänge geholt, 1 auf dem OVMS aufgeräumt.');
 });
 
-const report = (o = {}) => ({ available: true, listed: 3, removed: [], fetched: [], failed: [], more: false, note: null, ...o });
+const report = (o = {}) => ({ available: true, listed: 3, removed: [], fetched: [], failed: [], mismatch: [], more: false, note: null, ...o });
 
 test('Holen ohne Antwort liest sich nie wie Erfolg, die Notiz steht unveraendert da', () => {
   const lines = fetchLines(report({ available: false, listed: 0, note: 'Keine Antwort vom OVMS.' }));
@@ -131,6 +131,22 @@ test('Holen mit Antwort: Meldung, Fehlschlaege, weitere Dateien, Notiz', () => {
   assert.equal(lines[3].text, 'Notiz.');
   assert.ok(!lines.some(l => l.text.includes('GANZER INHALT')));
   assert.equal(fetchLines(report({ listed: 0 }))[0].text, 'Auf dem OVMS lagen keine Ladedateien.');
+});
+
+test('Abweichende Groesse einer lokalen Kopie: gelbe Zeile mit Anzahl statt gruener Entwarnung', () => {
+  const one = fetchLines(report({ mismatch: ['a.csv'] }));
+  assert.equal(one[0].tone, 'warn');
+  assert.match(one[0].text, /1 Ladedatei/);
+  assert.ok(!one.some(l => l.tone === 'ok'));
+  assert.ok(!one.some(l => l.text.includes('Keine neuen Ladevorgänge geholt.')));
+  const two = fetchLines(report({ mismatch: ['a.csv', 'b.csv'] }));
+  assert.match(two[0].text, /2 Ladedateien/);
+  assert.match(two[0].text, /a\.csv, b\.csv/);
+  // Anderes wurde trotzdem geholt: die Meldung dazu bleibt, die Warnung kommt dazu.
+  const f = [{ name: 'c.csv', text: 'x', final_copy: true }];
+  const mixed = fetchLines(report({ fetched: f, mismatch: ['a.csv'] }));
+  assert.deepEqual(mixed.map(l => l.tone), ['ok', 'warn']);
+  assert.equal(mixed[0].text, '1 Ladevorgang geholt.');
 });
 
 test('Fuenf schwaechste Zellen und Temperaturen', () => {
